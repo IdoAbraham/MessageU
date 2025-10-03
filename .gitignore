@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.venv/
+venv/
+
+# C/C++ / Visual Studio
+*.obj
+*.pdb
+*.idb
+*.ilk
+*.exe
+*.dll
+*.lib
+*.exp
+*.ipch
+*.iobj
+*.ipdb
+*.tlog
+*.pch
+*.log
+*.cache
+*.o
+build/
+out/
+x64/
+Debug/
+Release/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+.vs/
+
+# IDEs
+.vscode/
+.idea/
+
+# System
+.DS_Store
+Thumbs.db
+
+# Local data / secrets / runtime
+*.key
+*.pem
+*.crt
+*.p12
+*.der
+*.sav
+*.bin
+me.info
+defensive.db
+
+# Ignore Boost wherever it appears
+boost/
+**/boost/
+**/boost_*/
+**/include/boost/
+**/libboost*
+vcpkg_installed/
+packages/

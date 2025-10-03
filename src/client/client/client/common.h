@@ -1,0 +1,67 @@
+#pragma once
+#include <cstdint>
+#include <string>
+
+// ---------------- App-wide constants ----------------
+namespace app {                 
+    // // File is placed next to the exe
+    constexpr const char* SERVER_INFO_FILE = "server.info";
+    constexpr const char* ME_INFO_FILE = "me.info";
+
+    // Menu codes
+    enum Menu : int {
+        MENU_REGISTER = 110,
+        MENU_LIST = 120,
+        MENU_GET_PUBK = 130,
+        MENU_PULL_MSG = 140,
+        MENU_SEND_TXT = 150,
+        MENU_REQ_AES = 151,
+        MENU_SEND_AES = 152,
+        MENU_EXIT = 0
+    };
+}
+// ---------------- Protocol constants (must match server) ----------------
+namespace protocol {
+    static const uint8_t  VERSION = 1;
+
+    enum Req : uint16_t {
+        REQ_REGISTER = 600,
+        REQ_LIST = 601,
+        REQ_GET_PUBKEY = 602,
+        REQ_SEND_MESSAGE = 603,
+        REQ_PULL = 604
+    };
+    enum Resp : uint16_t {
+        RESP_REGISTER_OK = 2100,
+        RESP_LIST_OK = 2101,
+        RESP_GET_PUBKEY_OK = 2102,
+        RESP_SEND_OK = 2103,
+        RESP_PULL_OK = 2104,
+        RESP_ERROR = 9000
+    };
+
+    static const std::size_t CLIENT_ID_LEN = 16;
+    static const std::size_t NAME_LEN = 255; // ASCII + NUL + padding
+    static const std::size_t PUBKEY_LEN = 160; // server stores as-is
+}
+
+// ---------------- Identity + State ----------------
+struct ClientIdentity {
+    std::string   username;                               
+    unsigned char client_id[protocol::CLIENT_ID_LEN];      
+    std::string   rsa_private_pem;                         
+
+    ClientIdentity() : username(), rsa_private_pem() {
+        for (std::size_t i = 0; i < protocol::CLIENT_ID_LEN; ++i) 
+            client_id[i] = 0;
+    }
+};
+// ---------------- Client state ----------------
+struct ClientState {
+    bool has_id;
+    std::string  server_host;
+    uint16_t server_port;
+    ClientIdentity client_identity;
+
+    ClientState() : has_id(false), server_host(), server_port(0), client_identity() {}
+};
