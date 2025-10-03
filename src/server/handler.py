@@ -28,7 +28,7 @@ class Handler:
             fn = getattr(self, name)
             return fn(client_id, payload)
         except ValueError:
-            logging.warning("bad payload for opcode %s from %s (%s)", code, client_id.hex(), e)
+            logging.warning("bad payload for opcode %s from %s (%s)", code, client_id.hex())
             return c.RESP_ERROR, b""
 
     # ───── helpers (payload encode/decode) ─────
