@@ -71,8 +71,6 @@ static void cmd_register(ClientState& st) {
     }
 }
 
-
-
 static void cmd_list(ClientState& st) {
     try {
         auto items = do_list(st);
@@ -81,7 +79,7 @@ static void cmd_list(ClientState& st) {
         }
 
         for (const auto& item : items) {
-            std::cout << bytes16_to_hex(item.client_id) << "  " << item.name << "\n";
+            std::cout << bytes_to_hex(item.client_id, protocol::CLIENT_ID_LEN) << "  " << item.name << "\n";
         }
     }
     catch (const std::exception& ex) {
@@ -89,11 +87,62 @@ static void cmd_list(ClientState& st) {
     }
 }
 
-static void cmd_get_pubkey(ClientState&) { std::string id = read_line("ClientID (32 hex): "); std::cout << "[get-pubkey] not implemented yet (" << id << ")\n"; }
+static void cmd_get_pubkey(ClientState& st) {
+    std::string user = read_line("Get Public Key from (Username): ");
+    unsigned char id[protocol::CLIENT_ID_LEN]{};
+    try {
+        if (!lookup_client_id_by_name(st, user, id)) {
+            std::cout << "No such user.\n";
+            return;
+        }
+        auto res = do_get_pubkey(st, id);
+        std::cout << "User: " << user << "\n"
+                  << "PK:   (" << bytes_to_hex(res.pubkey.data(), res.pubkey.size()) << ")\n";
+    }
+    catch (const std::exception& ex) {
+        std::cout << "GetPubKey failed: " << ex.what() << "\n";
+    }
+}
+
+static void cmd_send_text(ClientState& st) {
+    std::string user = read_line("Send Message To: ");
+    unsigned char to_id[protocol::CLIENT_ID_LEN]{};
+
+    try {
+        if (!lookup_client_id_by_name(st, user, to_id)) {
+            std::cout << "No such user.\n";
+            return;
+        }
+        std::string text = read_line("Text: ");
+        auto res = do_send_text(st, to_id, text);
+        std::cout << "Sent message " << res.message_id<< " to " << user << "\n";
+    }
+    catch (const std::exception& ex) {
+        std::cout << "Send failed: " << ex.what() << "\n";
+    }
+}
+
+static void cmd_pull(ClientState& st) {
+    try {
+        const auto messages = do_pull_with_names(st);
+        if (messages.empty()) { std::cout << "(no messages)\n"; return; }
+
+        for (const auto& m : messages) {
+            std::cout << "From: " << (m.sender_name.empty() ? "<unknown>" : m.sender_name) << "\n";
+            if (m.msg_type == protocol::MSG_TYPE_TEXT) {
+                std::cout << "Content: " << "\n"
+                    << std::string(m.content.begin(), m.content.end()) << "\n";
+            }
+            std::cout << "-----<EOM>-----\n";
+        }
+    }
+    catch (const std::exception& ex) {
+        std::cout << "Pull failed: " << ex.what() << "\n";
+    }
+}
+
 static void cmd_request_key(ClientState&) { std::string id = read_line("Peer ID (32 hex): "); std::cout << "[request-key] not implemented yet (" << id << ")\n"; }
 static void cmd_send_key(ClientState&) { std::string id = read_line("Peer ID (32 hex): "); std::cout << "[send-key] not implemented yet (" << id << ")\n"; }
-static void cmd_send_text(ClientState&) { std::string id = read_line("To (32 hex): "); std::string t = read_line("Text: "); std::cout << "[send-text] not implemented yet\n"; }
-static void cmd_pull(ClientState&) { std::cout << "[pull] not implemented yet.\n"; }
 
 
 int main() {

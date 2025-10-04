@@ -25,13 +25,14 @@ inline bool hex_to_bytes16(const std::string& hex, unsigned char out[16]) {
     return true;
 }
 
-inline std::string bytes16_to_hex(const unsigned char in[16]) {
+inline std::string bytes_to_hex(const unsigned char* data, std::size_t len) {
     static const char* HEX = "0123456789abcdef";
-    std::string s(32, '0');
-    for (int i = 0; i < 16; ++i) {
-        unsigned char b = in[i];
-        s[2 * i] = HEX[(b >> 4) & 0xF];
-        s[2 * i + 1] = HEX[b & 0xF];
+    std::string out;
+    out.resize(len * 2);
+    for (std::size_t i = 0; i < len; ++i) {
+        unsigned char b = data[i];
+        out[2 * i] = HEX[(b >> 4) & 0x0F];
+        out[2 * i + 1] = HEX[b & 0x0F];
     }
-    return s;
+    return out;
 }

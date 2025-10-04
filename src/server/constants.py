@@ -42,7 +42,7 @@ MSG_TYPE_TEXT = 3   # "Send a text message"
 VALID_MSG_TYPES = (MSG_TYPE_REQ_SYM, MSG_TYPE_SEND_SYM, MSG_TYPE_TEXT)
 
 # Bounds & limits
-MAX_PAYLOAD = 8 * 1024
+MAX_PAYLOAD = 8 * 8 * 1024
 MAX_NAME = 255
 PUBKEY_SIZE = 160
 SOCKET_TIMEOUT_S = 10.0  # best‑effort timeouts (used in server)

@@ -23,6 +23,7 @@ namespace app {
 // ---------------- Protocol constants (must match server) ----------------
 namespace protocol {
     static const uint8_t  VERSION = 1;
+    constexpr unsigned char MSG_TYPE_TEXT = 3;
 
     enum Req : uint16_t {
         REQ_REGISTER = 600,

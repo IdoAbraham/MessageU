@@ -36,7 +36,7 @@ void save_identity_to_or_throw(const char* path, const ClientIdentity& id) {
     if (!out) 
         throw std::runtime_error("cannot open me.info for write");
     out << id.username << "\n";
-    out << bytes16_to_hex(id.client_id) << "\n";
+    out << bytes_to_hex(id.client_id, protocol::CLIENT_ID_LEN) << "\n";
     out << id.rsa_private_pem << "\n";
     if (!out) 
         throw std::runtime_error("failed writing me.info");
