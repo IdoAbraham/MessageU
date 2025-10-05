@@ -13,29 +13,24 @@ from handler import Handler
 logging.basicConfig(level=logging.INFO, format=c.LOG_FORMAT)
 
 
-# ───────── per-connection loop ─────────
-
 def handle_client(conn: socket.socket, addr, handler: Handler):
-    with conn:  # auto-close
+    with conn:
         logging.info("conn from %s:%s", *addr)
         try:
-            conn.settimeout(c.SOCKET_TIMEOUT_S)
-            client_id, ver, code, payload = p.read_request(conn)
+            while True:
+                try:
+                    client_id, ver, code, payload = p.read_request(conn)
 
-            # Optional version gate
-            if ver != c.VERSION:
-                resp_code, resp_body = c.RESP_ERROR, b""
-            else:
-                resp_code, resp_body = handler.handle(client_id, code, payload)
+                    if ver != c.VERSION:
+                        resp_code, resp_body = c.RESP_ERROR, b""
+                    else:
+                        resp_code, resp_body = handler.handle(client_id, code, payload)
 
-            conn.sendall(p.build_response(resp_code, resp_body))
+                    conn.sendall(p.build_response(resp_code, resp_body))
 
-        except (socket.timeout, ConnectionError, ValueError):
-            # if failed try to send response error
-            try:
-                conn.sendall(p.build_response(c.RESP_ERROR))
-            except OSError:
-                pass
+                except (ConnectionError, EOFError, ValueError):
+                    # client closed / parse error -> close
+                    break
         finally:
             logging.info("conn closed %s:%s", *addr)
 

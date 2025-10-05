@@ -8,6 +8,9 @@
 #include "client_commands.h"
 #include "client_identity.h"
 #include"text_utils.h"
+#include "crypto\RSAWrapper.h"
+#include "crypto\Base64Wrapper.h"
+#include "crypto_utils.h"
 
 // ---------- helpers ----------
 // read a full line safely
@@ -57,8 +60,6 @@ static void cmd_register(ClientState& st) {
 
         // make sure username is set in the identity we persist
         st.client_identity.username = name;
-        // st.me.client_id was filled by do_register; no need to copy around
-        // st.me.rsa_private_pem remains empty until we wire RSA generation
 
         // write 3-line me.info (throws on failure in your implementation)
         save_identity_to_or_throw(app::ME_INFO_FILE, st.client_identity);
@@ -125,14 +126,33 @@ static void cmd_send_text(ClientState& st) {
 static void cmd_pull(ClientState& st) {
     try {
         const auto messages = do_pull_with_names(st);
-        if (messages.empty()) { std::cout << "(no messages)\n"; return; }
-
+        if (messages.empty()) { 
+            std::cout << "(no messages)\n"; return; 
+        }
         for (const auto& m : messages) {
             std::cout << "From: " << (m.sender_name.empty() ? "<unknown>" : m.sender_name) << "\n";
-            if (m.msg_type == protocol::MSG_TYPE_TEXT) {
-                std::cout << "Content: " << "\n"
+
+            if (m.msg_type == protocol::MSG_TYPE_REQ_AES) {
+                // Type=1 → print the fixed text (assignment)
+                std::cout << "Content:\nRequest for symmetric key\n";
+
+            }
+            else if (m.msg_type == protocol::MSG_TYPE_SEND_AES) {
+                // Type=2 → decrypt & store, then print the fixed text
+                if (!absorb_aes_key_from_ciphertext(st, m.from_id, m.content)) {
+                    std::cout << "Content:\ninvalid symmetric key (ignored)\n";
+                }
+                else {
+                    std::cout << "Content:\nsymmetric key received.\n";
+                }
+
+            }
+            else if (m.msg_type == protocol::MSG_TYPE_TEXT) {
+                // Type=3 → (for now) show as-is; in Step 6 we’ll decrypt if key exists
+                std::cout << "Content:\n"
                     << std::string(m.content.begin(), m.content.end()) << "\n";
             }
+
             std::cout << "-----<EOM>-----\n";
         }
     }
@@ -155,6 +175,15 @@ int main() {
     }
     client_state.server_host = server_configuration.host;
     client_state.server_port = server_configuration.port;
+    TcpClient tcp(client_state.server_host, client_state.server_port);
+    try{
+        tcp.connect();
+    }
+    catch (const std::exception& ex) {
+        std::cerr << "ERROR: cannot connect to server " << client_state.server_host << ":" << client_state.server_port << " (" << ex.what() << ")\n";
+        return 1;
+	}
+    client_state.tcp = &tcp;
     std::cout << "Server: " << client_state.server_host << ":" << client_state.server_port << "\n";
     ClientIdentity me_file;
     if (load_identity_from(app::ME_INFO_FILE, me_file)) {
@@ -164,6 +193,14 @@ int main() {
         // (optional) comment this out if you want it silent:
         std::cout << "Loaded identity (already registered as " << client_state.client_identity.username << ")\n";
     }
+
+    else {
+        // First run: create RSA and keep private key (Base64) in memory
+        RSAPrivateWrapper rsa;
+        std::string private_key = rsa.getPrivateKey();                 
+        client_state.client_identity.rsa_private_pem = Base64Wrapper::encode(private_key);
+    }
+
     for (;;) {
         print_menu();
         int choice = read_menu_choice();
@@ -180,4 +217,5 @@ int main() {
         default: std::cout << "Unknown option.\n"; break;
         }
     }
+    tcp.close();
 }

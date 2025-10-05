@@ -1,6 +1,7 @@
 #include "basic_commands.h"
 #include "protocol_utils.h"
-
+#include "crypto\RSAWrapper.h"
+#include "crypto\Base64Wrapper.h"
 
 bool build_register_request(const ClientState& st, const std::string& name, std::vector<unsigned char>& out) {
     if (name.empty())
@@ -8,11 +9,25 @@ bool build_register_request(const ClientState& st, const std::string& name, std:
     if (st.has_id)
         return false; // already registered -> don't build REGISTER
 
-    // Payload: Name[255] + PublicKey[160 zeros] (real RSA later)
+    // Decode our private key (generated in main if first run)
+    if (st.client_identity.rsa_private_pem.empty()) 
+        return false;
+    std::string private_key = Base64Wrapper::decode(st.client_identity.rsa_private_pem);
+
+    // Derive public key (Crypto++ serialized format, expected ~160B)
+    RSAPrivateWrapper myrsa(private_key.c_str(), (unsigned)private_key.size());
+    std::string public_key = myrsa.getPublicKey();
+
+
+	// if i want to add an assert here later for public_key.size() == protocol::PUBKEY_LEN
+    // 
+    // 
+    // 
+    // Payload: Name[255] + PublicKey[160]
     std::vector<unsigned char> payload;
     payload.reserve(protocol::NAME_LEN + protocol::PUBKEY_LEN);
     encode_name_255(name, payload);
-    payload.insert(payload.end(), protocol::PUBKEY_LEN, 0x00);
+    payload.insert(payload.end(), public_key.begin(), public_key.end());
 
     // Header: client_id[16 zeros] + ver(1) + code(2) + size(4)
     out.clear();

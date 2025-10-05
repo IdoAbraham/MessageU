@@ -1,12 +1,15 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <unordered_map>
+#include <array>
 
 // ---------------- App-wide constants ----------------
 namespace app {                 
     // // File is placed next to the exe
     constexpr const char* SERVER_INFO_FILE = "server.info";
     constexpr const char* ME_INFO_FILE = "me.info";
+    constexpr std::size_t AES_KEY_SIZE = 16;
 
     // Menu codes
     enum Menu : int {
@@ -23,6 +26,8 @@ namespace app {
 // ---------------- Protocol constants (must match server) ----------------
 namespace protocol {
     static const uint8_t  VERSION = 1;
+    constexpr unsigned char MSG_TYPE_REQ_AES = 1;
+    constexpr unsigned char MSG_TYPE_SEND_AES = 2;
     constexpr unsigned char MSG_TYPE_TEXT = 3;
 
     enum Req : uint16_t {
@@ -63,6 +68,9 @@ struct ClientState {
     std::string  server_host;
     uint16_t server_port;
     ClientIdentity client_identity;
+    class TcpClient* tcp;
+    std::unordered_map<std::string, std::array<unsigned char, 16>> other_users_aes_keys;
 
-    ClientState() : has_id(false), server_host(), server_port(0), client_identity() {}
+
+    ClientState() : has_id(false), server_host(), server_port(0), client_identity(), tcp(nullptr) {}
 };

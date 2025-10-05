@@ -45,5 +45,5 @@ bool load_server_config(const char* path, ServerConfig& out) {
         out.port = port;
         return true;
     }
-
+	return false;
 }

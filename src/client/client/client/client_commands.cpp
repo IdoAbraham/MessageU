@@ -30,7 +30,7 @@ namespace {
         if (response.ver != protocol::VERSION)
             throw std::runtime_error("response version mismatch");
         if (response.code == protocol::RESP_ERROR)
-            throw std::runtime_error("server returned error");
+            throw std::runtime_error("server responded with an error");
         if (response.code != expected_code)
             throw std::runtime_error("unexpected response code");
         if (expected_size != ANY_SIZE && response.size != expected_size)
@@ -39,21 +39,18 @@ namespace {
         return response;
     }
 
-    inline std::vector<unsigned char>send_request_and_read_body(const ClientState& st, const std::vector<unsigned char>& request, 
+    static inline std::vector<unsigned char>send_request_and_read_body(const ClientState& st, const std::vector<unsigned char>& request,
             unsigned short expected_code,
             unsigned int   expected_size)
     {
-        TcpClient tcp(st.server_host, st.server_port);
-        tcp.connect();
-        tcp.write_all(request);
+        if (!st.tcp) 
+            throw std::runtime_error("connection not initialized");
+        st.tcp->write_all(request);
 
-        auto rh = read_response_header(tcp, expected_code, expected_size);
+        auto rh = read_response_header(*st.tcp, expected_code, expected_size);
 
         std::vector<unsigned char> body;
-        if (rh.size > 0) 
-            tcp.read_exact(rh.size, body);
-
-        tcp.close();
+        if (rh.size > 0) st.tcp->read_exact(rh.size, body);
         return body;
     }
 
