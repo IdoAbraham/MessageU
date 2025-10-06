@@ -152,6 +152,7 @@
     <ClInclude Include="client_identity.h" />
     <ClInclude Include="common.h" />
     <ClInclude Include="config.h" />
+    <ClInclude Include="crypto_utils.h" />
     <ClInclude Include="protocol_utils.h" />
     <ClInclude Include="tcp.h" />
     <ClInclude Include="text_utils.h" />

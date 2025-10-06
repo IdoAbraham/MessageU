@@ -1,6 +1,5 @@
 #include "client_identity.h"
 #include "text_utils.h"
-#include <fstream>
 
 bool load_identity_from(const char* path, ClientIdentity& out) {
     std::ifstream in(path);

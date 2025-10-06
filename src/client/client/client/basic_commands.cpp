@@ -20,9 +20,8 @@ bool build_register_request(const ClientState& st, const std::string& name, std:
 
 
 	// if i want to add an assert here later for public_key.size() == protocol::PUBKEY_LEN
-    // 
-    // 
-    // 
+
+
     // Payload: Name[255] + PublicKey[160]
     std::vector<unsigned char> payload;
     payload.reserve(protocol::NAME_LEN + protocol::PUBKEY_LEN);
@@ -83,38 +82,35 @@ bool build_get_pubkey_request(const ClientState& st, const unsigned char target_
     return true;
 }
 
-bool build_send_text_request(const ClientState& st,
-    const unsigned char to_id[protocol::CLIENT_ID_LEN],
-    const std::string& text,
+bool build_send_message_request(const ClientState& st, const unsigned char to_id[protocol::CLIENT_ID_LEN], unsigned char msg_type,
+    const std::vector<unsigned char>& content,
     std::vector<unsigned char>& out)
 {
-    if (!st.has_id) 
-        return false;
-    const std::string& content = text; // no encryption yet
-    if (content.size() > std::numeric_limits<unsigned int>::max()) 
-        return false;
+    if (!st.has_id) return false;
+    if (content.size() > std::numeric_limits<unsigned int>::max()) return false;
 
-
-    // payload = ToID[16] + Type[1] + Size[4] + Content[N]
+    // Payload = ToID[16] + Type[1] + Size[4] + Content[N]
     std::vector<unsigned char> payload;
     payload.reserve(protocol::CLIENT_ID_LEN + 1 + 4 + content.size());
     payload.insert(payload.end(), to_id, to_id + protocol::CLIENT_ID_LEN);
-    payload.push_back(protocol::MSG_TYPE_TEXT); // 3
+    payload.push_back(msg_type);
     put_le32(static_cast<unsigned int>(content.size()), payload);
     payload.insert(payload.end(), content.begin(), content.end());
 
-    // header
+    // Header
     out.clear();
     out.reserve(protocol::CLIENT_ID_LEN + 1 + 2 + 4 + payload.size());
-    out.insert(out.end(), st.client_identity.client_id, st.client_identity.client_id + protocol::CLIENT_ID_LEN);
+    out.insert(out.end(), st.client_identity.client_id,
+        st.client_identity.client_id + protocol::CLIENT_ID_LEN);
     out.push_back(protocol::VERSION);
     put_le16(static_cast<unsigned short>(protocol::REQ_SEND_MESSAGE), out);
     put_le32(static_cast<unsigned int>(payload.size()), out);
 
-    // body
+    // Body
     out.insert(out.end(), payload.begin(), payload.end());
     return true;
 }
+
 
 bool build_pull_request(const ClientState& st, std::vector<unsigned char>& out)
 {

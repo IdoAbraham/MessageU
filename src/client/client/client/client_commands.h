@@ -1,6 +1,4 @@
 #pragma once
-#include <array>
-#include <stdexcept>
 #include "common.h"
 
 struct ClientListItem {
@@ -42,13 +40,12 @@ std::vector<ClientListItem> do_list(const ClientState& st);
 // Sends GET_PUBKEY(target_id). Throws on any error.
 PubKeyResult do_get_pubkey(const ClientState& st,const unsigned char target_id[protocol::CLIENT_ID_LEN]);
 
-// Throws std::runtime_error on any error.
-SendTextResult do_send_text(const ClientState& st,
-    const unsigned char to_id[protocol::CLIENT_ID_LEN],
-    const std::string& text);
-
+// Sends PULL and returns all messages. Throws on any error.
 std::vector<PulledMessage> do_pull(const ClientState& st);
 
 // Wrapper: pull messages, then resolve sender_name for each (uses LIST once).
 std::vector<PulledMessage> do_pull_with_names(const ClientState& st);
 
+// Sends SEND_MESSAGE(to_id, msg_type, content). Throws on any error.
+SendTextResult do_send_message(const ClientState& st, const unsigned char to_id[protocol::CLIENT_ID_LEN],unsigned char msg_type,
+    const std::vector<unsigned char>& content);

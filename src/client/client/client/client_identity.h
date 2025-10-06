@@ -1,5 +1,4 @@
 #pragma once
-#include <string>
 #include "common.h"
 
 // Reads/writes the 3-line me.info format.

@@ -1,13 +1,9 @@
-﻿#include <iostream>
-#include <string>
-#include <cstring>  
-#include <cstdlib>  
-#include "common.h"
+﻿ #include "common.h"
 #include "config.h"
 #include "tcp.h" 
 #include "client_commands.h"
 #include "client_identity.h"
-#include"text_utils.h"
+#include "text_utils.h"
 #include "crypto\RSAWrapper.h"
 #include "crypto\Base64Wrapper.h"
 #include "crypto_utils.h"
@@ -30,7 +26,7 @@ static void print_menu() {
         "140) Request for waiting messages\n"
         "150) Send a text message\n"
         "151) Send a request for symmetric key\n"
-        "152)  Send your symmetric key\n"
+        "152) Send your symmetric key\n"
         "0) Exit client\n"
         "?\n";
 }
@@ -106,17 +102,27 @@ static void cmd_get_pubkey(ClientState& st) {
 }
 
 static void cmd_send_text(ClientState& st) {
-    std::string user = read_line("Send Message To: ");
+    std::string username = read_line("Send Message To: ");
     unsigned char to_id[protocol::CLIENT_ID_LEN]{};
 
     try {
-        if (!lookup_client_id_by_name(st, user, to_id)) {
+        if (!lookup_client_id_by_name(st, username, to_id)) {
             std::cout << "No such user.\n";
             return;
         }
         std::string text = read_line("Text: ");
-        auto res = do_send_text(st, to_id, text);
-        std::cout << "Sent message " << res.message_id<< " to " << user << "\n";
+        AESWrapper aes_for_peer;
+        if (!try_make_aes_for_user(st, to_id, aes_for_peer)) {
+            std::cout << "Unable to send message — no symmetric key with " << username << "\n";
+            return;
+        }
+
+        // Encrypt & send as Type=3
+        std::string cipher = aes_for_peer.encrypt(text.data(), (unsigned)text.size());
+        std::vector<unsigned char> content(cipher.begin(), cipher.end());
+        auto res = do_send_message(st, to_id, protocol::MSG_TYPE_TEXT, content);
+        std::cout << "Sent encrypted message " << res.message_id << " to " << username << "\n";
+
     }
     catch (const std::exception& ex) {
         std::cout << "Send failed: " << ex.what() << "\n";
@@ -149,8 +155,14 @@ static void cmd_pull(ClientState& st) {
             }
             else if (m.msg_type == protocol::MSG_TYPE_TEXT) {
                 // Type=3 → (for now) show as-is; in Step 6 we’ll decrypt if key exists
-                std::cout << "Content:\n"
-                    << std::string(m.content.begin(), m.content.end()) << "\n";
+                AESWrapper aes_for_sender;
+                if (try_make_aes_for_user(st, m.from_id, aes_for_sender)) {
+                    std::string plain = aes_for_sender.decrypt(reinterpret_cast<const char*>(m.content.data()),static_cast<unsigned>(m.content.size()));
+                    std::cout << "Content:\n" << plain << "\n";
+                }
+                else {
+                    std::cout << "Content:\ncan't decrypt message\n";
+                }
             }
 
             std::cout << "-----<EOM>-----\n";
@@ -161,9 +173,56 @@ static void cmd_pull(ClientState& st) {
     }
 }
 
-static void cmd_request_key(ClientState&) { std::string id = read_line("Peer ID (32 hex): "); std::cout << "[request-key] not implemented yet (" << id << ")\n"; }
-static void cmd_send_key(ClientState&) { std::string id = read_line("Peer ID (32 hex): "); std::cout << "[send-key] not implemented yet (" << id << ")\n"; }
+static void cmd_request_key(ClientState& st) {
+std::string username = read_line("Request symmetric key from (Username): ");
+    unsigned char to_id[protocol::CLIENT_ID_LEN]{};
 
+    try {
+        if (!lookup_client_id_by_name(st, username, to_id)) {
+            std::cout << "No such user.\n";
+            return;
+        }
+        std::vector<unsigned char> empty; // Type=1 has empty content
+        auto res = do_send_message(st, to_id, protocol::MSG_TYPE_REQ_AES, empty);
+        std::cout << "Sent key request to " << username << "\n";
+    }
+    catch (const std::exception& ex) {
+        std::cout << "Request key failed: " << ex.what() << "\n";
+    }
+}
+
+static void cmd_send_key(ClientState& st) {
+    std::string username = read_line("Send symmetric key to (Username): ");
+    unsigned char to_id[protocol::CLIENT_ID_LEN]{};
+
+    try {
+        if (!lookup_client_id_by_name(st, username, to_id)) {
+            std::cout << "No such user.\n";
+            return;
+        }
+
+        // 1) Get peer public key (160B) from server
+        PubKeyResult pk = do_get_pubkey(st, to_id);
+
+        // 2) Generate fresh AES key and store it locally for this user
+        unsigned char aes_key[app::AES_KEY_SIZE];
+        AESWrapper::GenerateKey(aes_key, static_cast<unsigned int>(app::AES_KEY_SIZE));
+        store_aes_key_for_user(st, to_id, aes_key);
+
+        // 3) RSA-encrypt the AES key with peer's public key
+        RSAPublicWrapper peer_pub(reinterpret_cast<const char*>(pk.pubkey.data()), static_cast<unsigned int>(pk.pubkey.size()));
+        std::string enc_key = peer_pub.encrypt(reinterpret_cast<const char*>(aes_key),static_cast<unsigned int>(app::AES_KEY_SIZE));
+
+        // 4) Send as Type=2
+        std::vector<unsigned char> content(enc_key.begin(), enc_key.end());
+        auto res = do_send_message(st, to_id, protocol::MSG_TYPE_SEND_AES, content);
+
+        std::cout << "Sent symmetric key to " << username << "\n";
+    }
+    catch (const std::exception& ex) {
+        std::cout << "Send key failed: " << ex.what() << "\n";
+    }
+}
 
 int main() {
     ClientState client_state;

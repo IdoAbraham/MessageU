@@ -177,16 +177,19 @@ PubKeyResult do_get_pubkey(const ClientState& st,
     return res;
 }
 
-SendTextResult do_send_text(const ClientState& st, const unsigned char to_id[protocol::CLIENT_ID_LEN], const std::string& text)
+SendTextResult do_send_message(const ClientState& st,
+    const unsigned char to_id[protocol::CLIENT_ID_LEN],
+    unsigned char msg_type,
+    const std::vector<unsigned char>& content)
 {
-    if (!st.has_id) 
+    if (!st.has_id)
         throw std::runtime_error("not registered");
 
     std::vector<unsigned char> request;
-    if (!build_send_text_request(st, to_id, text, request))
-        throw std::runtime_error("failed to build send-text request");
+    if (!build_send_message_request(st, to_id, msg_type, content, request))
+        throw std::runtime_error("failed to build send-message request");
 
-    // response payload must be: ToID[16] + MessageID[4]
+    // Response payload: ToID[16] + MessageID[4]
     const unsigned int BODY = static_cast<unsigned int>(protocol::CLIENT_ID_LEN + 4);
     auto payload_body = send_request_and_read_body(st, request, protocol::RESP_SEND_OK, BODY);
 
@@ -197,11 +200,11 @@ SendTextResult do_send_text(const ClientState& st, const unsigned char to_id[pro
     for (std::size_t i = 0; i < protocol::CLIENT_ID_LEN; ++i)
         res.to_id[i] = payload_body[i];
 
-    res.message_id = static_cast<unsigned int>(
-        (static_cast<unsigned>(payload_body[16])) |
-        (static_cast<unsigned>(payload_body[17]) << 8) |
-        (static_cast<unsigned>(payload_body[18]) << 16) |
-        (static_cast<unsigned>(payload_body[19]) << 24)
+    res.message_id = static_cast<unsigned>(
+        payload_body[16] |
+        (payload_body[17] << 8) |
+        (payload_body[18] << 16) |
+        (payload_body[19] << 24)
         );
     return res;
 }

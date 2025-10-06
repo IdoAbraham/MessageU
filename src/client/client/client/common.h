@@ -3,6 +3,14 @@
 #include <string>
 #include <unordered_map>
 #include <array>
+#include <vector>
+#include <limits>
+#include <stdexcept>
+#include <iostream>
+#include <cstring>  
+#include <cstdlib> 
+#include <fstream>
+
 
 // ---------------- App-wide constants ----------------
 namespace app {                 

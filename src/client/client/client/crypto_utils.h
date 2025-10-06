@@ -1,5 +1,4 @@
 #pragma once
-#include <cstring>
 #include "common.h"
 #include "text_utils.h"
 #include "crypto\AESWrapper.h"
@@ -29,8 +28,8 @@ inline bool absorb_aes_key_from_ciphertext(ClientState& state,
     const std::vector<unsigned char>& ciphertext) {
     if (state.client_identity.rsa_private_pem.empty()) return false;
 
-    const std::string priv_bin = Base64Wrapper::decode(state.client_identity.rsa_private_pem);
-    RSAPrivateWrapper my_rsa(priv_bin.c_str(), static_cast<unsigned>(priv_bin.size()));
+    const std::string private_key = Base64Wrapper::decode(state.client_identity.rsa_private_pem);
+    RSAPrivateWrapper my_rsa(private_key.c_str(), static_cast<unsigned>(private_key.size()));
 
     const std::string aes_plain = my_rsa.decrypt(reinterpret_cast<const char*>(ciphertext.data()),static_cast<unsigned>(ciphertext.size()));
     if (aes_plain.size() != app::AES_KEY_SIZE) 

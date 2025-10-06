@@ -1,6 +1,4 @@
 #pragma once
-#include <vector>
-#include <string>
 #include "common.h"
 
 // Encode 16-bit little-endian

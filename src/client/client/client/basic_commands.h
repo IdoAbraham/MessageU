@@ -1,7 +1,4 @@
 #pragma once
-#include <string>
-#include <vector>
-#include <limits>
 #include "common.h"
 
 // Build a full REGISTER request frame into out_bytes.
@@ -17,13 +14,10 @@ bool build_get_pubkey_request(const ClientState& st,
     const unsigned char target_id[protocol::CLIENT_ID_LEN],
     std::vector<unsigned char>& out_bytes);
 
-// Build SEND_MESSAGE payload for a text message (type = MSG_TYPE_TEXT).
-// Returns false if not registered or content too large.
-bool build_send_text_request(const ClientState& st,
-    const unsigned char to_id[protocol::CLIENT_ID_LEN],
-    const std::string& text,
-    std::vector<unsigned char>& out_bytes);
-
 // Build empty PULL request (payload = 0). Returns false if not registered.
 bool build_pull_request(const ClientState& st,
+    std::vector<unsigned char>& out_bytes);
+
+bool build_send_message_request(const ClientState& st, const unsigned char to_id[protocol::CLIENT_ID_LEN], unsigned char msg_type,
+    const std::vector<unsigned char>& content,
     std::vector<unsigned char>& out_bytes);

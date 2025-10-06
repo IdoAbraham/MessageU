@@ -74,5 +74,8 @@
     <ClInclude Include="client_identity.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="crypto_utils.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>
