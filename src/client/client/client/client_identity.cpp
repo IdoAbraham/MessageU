@@ -1,22 +1,18 @@
 #include "client_identity.h"
 #include "text_utils.h"
 
-// Convert a hex string (lowercase, no 0x, exact length 32) to 16 bytes. Returns false if invalid.
+// Load identity from a file (me.info). Returns false if file missing/invalid.
 bool load_identity_from(const char* path, ClientIdentity& out) {
     std::ifstream in(path);
     if (!in) return false;
 
     std::string line1, line2, line3;
-    if (!std::getline(in, line1)) 
-        return false;
-    if (!std::getline(in, line2)) 
-        return false;
-    if (!std::getline(in, line3)) 
-        line3.clear();
+    if (!std::getline(in, line1)) return false;
+    if (!std::getline(in, line2)) return false;
+    if (!std::getline(in, line3)) return false;
 
     line1 = trim(line1); 
     line2 = trim(line2); 
-    line3 = trim(line3);
     if (line1.empty()) 
         return false;
 
@@ -24,10 +20,19 @@ bool load_identity_from(const char* path, ClientIdentity& out) {
     if (!hex_to_bytes16(line2, cid))
         return false;
 
+    if (line3.empty())
+        return false;
+
     out.username = line1;
     for (std::size_t i = 0; i < protocol::CLIENT_ID_LEN; ++i)
         out.client_id[i] = cid[i];
-    out.rsa_private_pem = line3;
+
+    std::string key_b64 = trim(line3);
+    for (std::string extra; std::getline(in, extra);)
+        key_b64 += trim(extra);
+    if (key_b64.empty()) return false;
+
+    out.rsa_private_pem = key_b64;
     return true;
 }
 
