@@ -1,6 +1,7 @@
 #include "client_identity.h"
 #include "text_utils.h"
 
+// Convert a hex string (lowercase, no 0x, exact length 32) to 16 bytes. Returns false if invalid.
 bool load_identity_from(const char* path, ClientIdentity& out) {
     std::ifstream in(path);
     if (!in) return false;
@@ -24,12 +25,13 @@ bool load_identity_from(const char* path, ClientIdentity& out) {
         return false;
 
     out.username = line1;
-    for (std::size_t i = 0; i < protocol::CLIENT_ID_LEN; ++i) 
+    for (std::size_t i = 0; i < protocol::CLIENT_ID_LEN; ++i)
         out.client_id[i] = cid[i];
-    out.rsa_private_pem = line3; // may be empty until we wire crypto
+    out.rsa_private_pem = line3;
     return true;
 }
 
+// Save identity to a file (me.info) Throws std::runtime_error on any error.
 void save_identity_to_or_throw(const char* path, const ClientIdentity& id) {
     std::ofstream out(path, std::ios::trunc);
     if (!out) 

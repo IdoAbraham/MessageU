@@ -1,4 +1,4 @@
-﻿ #include "common.h"
+﻿#include "common.h"
 #include "config.h"
 #include "tcp.h" 
 #include "client_commands.h"
@@ -113,7 +113,7 @@ static void cmd_send_text(ClientState& st) {
         std::string text = read_line("Text: ");
         AESWrapper aes_for_peer;
         if (!try_make_aes_for_user(st, to_id, aes_for_peer)) {
-            std::cout << "Unable to send message — no symmetric key with " << username << "\n";
+            std::cout << "Unable to send message - no symmetric key with " << username << "\n";
             return;
         }
 
@@ -224,7 +224,7 @@ static void cmd_send_key(ClientState& st) {
     }
 }
 
-int main() {
+int main(){
     ClientState client_state;
     ServerConfig server_configuration;
 
@@ -235,7 +235,7 @@ int main() {
     client_state.server_host = server_configuration.host;
     client_state.server_port = server_configuration.port;
     TcpClient tcp(client_state.server_host, client_state.server_port);
-    try{
+    try {
         tcp.connect();
     }
     catch (const std::exception& ex) {

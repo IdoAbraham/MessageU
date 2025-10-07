@@ -75,11 +75,11 @@ class Handler:
 
     def _handle_clist(self, client_id: bytes, payload: bytes) -> tuple[int, bytes]:
         """Return list of (ClientID + fixed 255-byte name), excluding requester."""
-        # payload must be empty
         if payload:
             return c.RESP_ERROR, b""
-        recs = self.store.list_clients(client_id)
-        body = b''.join(r.client_id + self._encode_name(r.username) for r in recs)
+        clients = self.store.list_clients(client_id)
+        # rec: (ID, UserName, PublicKey, LastSeen)
+        body = b"".join(row[0] + self._encode_name(row[1]) for row in clients)
         return c.RESP_LIST_OK, body
 
     def _handle_get_pubkey(self, _client_id: bytes, payload: bytes) -> tuple[int, bytes]:
@@ -117,16 +117,19 @@ class Handler:
         Return concatenated blocks for pending messages:
         [ FromID(16) | MsgID(4) | Type(1) | Size(4) | Content(Size) ]*
         """
-        # payload must be empty
         if payload:
             return c.RESP_ERROR, b""
         msgs = self.store.pull_messages(client_id)
-        logging.info("pulled %d msgs for %s", len(msgs), client_id.hex())
         parts = []
         for m in msgs:
-            parts.append(m['from'])                             # 16
-            parts.append(int(m['id']).to_bytes(4, 'little'))    # 4
-            parts.append(bytes([m['type']]))                    # 1
-            parts.append(len(m['content']).to_bytes(4, 'little'))  # 4
-            parts.append(m['content'])                          # N
-        return c.RESP_PULL_OK, b''.join(parts)
+            # m: (ID, FromClient, Type, Content)
+            msg_id = int(m[0])
+            from_id = m[1]
+            msg_type = int(m[2])
+            content = m[3]
+            parts.append(from_id)  # 16
+            parts.append(msg_id.to_bytes(4, 'little'))  # 4
+            parts.append(bytes([msg_type]))  # 1
+            parts.append(len(content).to_bytes(4, 'little'))  # 4
+            parts.append(content)  # N
+        return c.RESP_PULL_OK, b"".join(parts)

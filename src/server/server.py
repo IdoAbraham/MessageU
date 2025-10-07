@@ -7,7 +7,7 @@ import logging
 
 import constants as c
 import protocol as p
-from storage import InMemoryStore
+from storage_sqlite import SqliteStorage
 from handler import Handler
 
 logging.basicConfig(level=logging.INFO, format=c.LOG_FORMAT)
@@ -21,7 +21,7 @@ def handle_client(conn: socket.socket, addr, handler: Handler):
                 try:
                     client_id, ver, code, payload = p.read_request(conn)
 
-                    if ver != c.VERSION:
+                    if ver != c.CLIENT_VERSION:
                         resp_code, resp_body = c.RESP_ERROR, b""
                     else:
                         resp_code, resp_body = handler.handle(client_id, code, payload)
@@ -59,7 +59,7 @@ def main():
     port_file = str(os.path.join(os.path.dirname(__file__), c.MYPORT_FILENAME))
     port = _read_port_from_file(port_file, c.DEFAULT_PORT)
 
-    store = InMemoryStore()
+    store = SqliteStorage(c.DEFAULT_SQL_DB)
     handler = Handler(store)
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as srv:

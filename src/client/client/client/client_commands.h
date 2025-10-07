@@ -11,7 +11,7 @@ struct PubKeyResult {
     std::array<unsigned char, protocol::PUBKEY_LEN> pubkey;
 };
 
-struct SendTextResult {
+struct SendMsgResult {
     unsigned char to_id[protocol::CLIENT_ID_LEN];
     unsigned int  message_id;
 };
@@ -19,12 +19,12 @@ struct SendTextResult {
 struct PulledMessage {
     unsigned char from_id[protocol::CLIENT_ID_LEN];
     unsigned int  message_id;
-    unsigned char msg_type;    // as stored by server (1/2/3...)
-    std::vector<unsigned char> content; // raw bytes (text for MSG_TYPE_TEXT)
+    unsigned char msg_type;
+    std::vector<unsigned char> content;
     std::string sender_name;
 };
 
-// Resolve a username to a 16-byte ClientID using LIST. Returns false if not found.
+// Resolve a username to a 16-byte ClientID. Returns false if not found.
 bool lookup_client_id_by_name(const ClientState& st, const std::string& username, unsigned char out_id[protocol::CLIENT_ID_LEN]);
 
 // Returns true if found, fills out_name.
@@ -47,5 +47,5 @@ std::vector<PulledMessage> do_pull(const ClientState& st);
 std::vector<PulledMessage> do_pull_with_names(const ClientState& st);
 
 // Sends SEND_MESSAGE(to_id, msg_type, content). Throws on any error.
-SendTextResult do_send_message(const ClientState& st, const unsigned char to_id[protocol::CLIENT_ID_LEN],unsigned char msg_type,
+SendMsgResult do_send_message(const ClientState& st, const unsigned char to_id[protocol::CLIENT_ID_LEN],unsigned char msg_type,
     const std::vector<unsigned char>& content);

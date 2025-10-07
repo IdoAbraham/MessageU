@@ -43,7 +43,7 @@ def read_request(sock: socket.socket) -> Tuple[bytes, int, int, bytes]:
     return client_id, version, code, payload
 
 
-def build_response(code: int, payload: bytes = b"", version: int = c.VERSION) -> bytes:
+def build_response(code: int, payload: bytes = b"", version: int = c.SERVER_VERSION) -> bytes:
     """Build a framed response (header + payload)"""
     hdr = struct.pack(c.RESPONSE_HEADER_FORMAT, version, code, len(payload))
     return hdr + payload

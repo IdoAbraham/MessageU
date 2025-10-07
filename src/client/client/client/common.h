@@ -11,15 +11,13 @@
 #include <cstdlib> 
 #include <fstream>
 
-
-// ---------------- App-wide constants ----------------
+// ---------------- App constants ----------------
 namespace app {                 
-    // // File is placed next to the exe
     constexpr const char* SERVER_INFO_FILE = "server.info";
     constexpr const char* ME_INFO_FILE = "me.info";
     constexpr std::size_t AES_KEY_SIZE = 16;
+    constexpr std::size_t RESPONSE_HEADER_SIZE = 7;
 
-    // Menu codes
     enum Menu : int {
         MENU_REGISTER = 110,
         MENU_LIST = 120,
@@ -31,12 +29,15 @@ namespace app {
         MENU_EXIT = 0
     };
 }
-// ---------------- Protocol constants (must match server) ----------------
+// ---------------- Protocol constants ----------------
 namespace protocol {
     static const uint8_t  VERSION = 1;
+    static const uint8_t  SERVER_VERSION = 2;
     constexpr unsigned char MSG_TYPE_REQ_AES = 1;
     constexpr unsigned char MSG_TYPE_SEND_AES = 2;
     constexpr unsigned char MSG_TYPE_TEXT = 3;
+    constexpr unsigned int ANY_SIZE = std::numeric_limits<unsigned int>::max();
+
 
     enum Req : uint16_t {
         REQ_REGISTER = 600,
@@ -55,11 +56,11 @@ namespace protocol {
     };
 
     static const std::size_t CLIENT_ID_LEN = 16;
-    static const std::size_t NAME_LEN = 255; // ASCII + NUL + padding
-    static const std::size_t PUBKEY_LEN = 160; // server stores as-is
+    static const std::size_t NAME_LEN = 255;
+    static const std::size_t PUBKEY_LEN = 160;
 }
 
-// ---------------- Identity + State ----------------
+// ---------------- Client Identity ----------------
 struct ClientIdentity {
     std::string   username;                               
     unsigned char client_id[protocol::CLIENT_ID_LEN];      
@@ -78,7 +79,6 @@ struct ClientState {
     ClientIdentity client_identity;
     class TcpClient* tcp;
     std::unordered_map<std::string, std::array<unsigned char, 16>> other_users_aes_keys;
-
 
     ClientState() : has_id(false), server_host(), server_port(0), client_identity(), tcp(nullptr) {}
 };

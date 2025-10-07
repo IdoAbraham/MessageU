@@ -7,5 +7,5 @@ struct ServerConfig {
     uint16_t port;
 };
 
-// Load configuration from an explicit file path (e.g., ".\\server.info"). Returns true on success.
+// Load configuration from a file path (e.g., "server.info"). Returns true on success.
 bool load_server_config(const char* file_path, ServerConfig& out);

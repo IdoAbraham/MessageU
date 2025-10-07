@@ -1,11 +1,12 @@
+// server.info format: a single line 'host:port'
 #include "config.h"
 #include <fstream>
 #include <string>
 #include <cctype>
 #include "text_utils.h"
 
-
-static bool parse_port(const std::string& s, uint16_t& out) {
+// Trim whitespace from both ends of a string
+static bool parse_port(const std::string& s, uint16_t& out){
     if (s.empty() || s.size() > 5) return false;
     unsigned long val = 0;
     for (std::size_t i = 0; i < s.size(); ++i) {
@@ -21,7 +22,7 @@ static bool parse_port(const std::string& s, uint16_t& out) {
     return true;
 }
 
-bool load_server_config(const char* path, ServerConfig& out) {
+bool load_server_config(const char* path, ServerConfig& out){
     std::ifstream in(path);
     if (!in) 
         return false;
@@ -35,7 +36,7 @@ bool load_server_config(const char* path, ServerConfig& out) {
         return false;
 
     std::size_t colon = line.find(':');
-    if (colon != std::string::npos) {
+    if (colon != std::string::npos){
         std::string host = trim(line.substr(0, colon));
         std::string port_s = trim(line.substr(colon + 1));
         uint16_t port = 0;
@@ -45,5 +46,5 @@ bool load_server_config(const char* path, ServerConfig& out) {
         out.port = port;
         return true;
     }
-	return false;
+    return false;
 }

@@ -1,13 +1,14 @@
 # messageu/server/constants.py
 # Central place for protocol/version/limits (student‑friendly sized)
 
-
-VERSION = 1
+CLIENT_VERSION = 1
+SERVER_VERSION = 2
 DEFAULT_PORT = 1357
 
 # Filenames / network bind
 MYPORT_FILENAME = "myport.info"
 BIND_HOST = "0.0.0.0"
+DEFAULT_SQL_DB = "defensive.db"
 LISTEN_BACKLOG = 128
 LOG_FORMAT = "%(levelname)s: %(message)s"
 

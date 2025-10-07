@@ -21,7 +21,7 @@ inline void encode_name_255(const std::string& name, std::vector<unsigned char>&
     if (n > protocol::NAME_LEN - 1) n = protocol::NAME_LEN - 1;
     for (std::size_t i = 0; i < n; ++i) {
         unsigned char ch = (unsigned char)name[i];
-        if (ch > 0x7F) ch = '?'; // defensive: server expects ASCII
+        if (ch > 0x7F) ch = '?';
         out.push_back(ch);
     }
     out.push_back(0x00); // NUL terminator

@@ -5,6 +5,7 @@
 #include "crypto\RSAWrapper.h"
 #include "crypto\Base64Wrapper.h"
 
+// Store a 16-byte AES key for a given user ID (16 bytes).
 inline void store_aes_key_for_user(ClientState& st, const unsigned char id[protocol::CLIENT_ID_LEN], const unsigned char aes_key[app::AES_KEY_SIZE]) {
     std::string other_client_id = bytes_to_hex(id, protocol::CLIENT_ID_LEN);
     std::array<unsigned char, 16> stored_key{};
@@ -12,6 +13,7 @@ inline void store_aes_key_for_user(ClientState& st, const unsigned char id[proto
     st.other_users_aes_keys[std::move(other_client_id)] = stored_key;
 }
 
+// Try to create an aes for a given user ID (16 bytes).
 inline bool try_make_aes_for_user(const ClientState& st, const unsigned char id[protocol::CLIENT_ID_LEN], AESWrapper& out_aes) {
     std::string other_client_id = bytes_to_hex(id, protocol::CLIENT_ID_LEN);
     auto found = st.other_users_aes_keys.find(other_client_id);
