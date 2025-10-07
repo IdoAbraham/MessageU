@@ -1,5 +1,4 @@
 # messageu/server/storage_sqlite.py
-# Minimal in‑memory store (simple dicts) – easy to replace later with SQLite
 import sqlite3
 from datetime import datetime
 import uuid
