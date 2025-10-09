@@ -43,7 +43,7 @@ def _read_port_from_file(path: str, default_port: int) -> int:
         with open(path, 'r', encoding='utf-8') as f:
             data = f.read().strip()
             port = int(data)
-            if not (1 <= port <= 65535):
+            if not (c.MIN_PORT <= port <= c.MAX_PORT):
                 raise ValueError("port out of range - must be between 1 and 65535")
             return port
     except (FileNotFoundError, PermissionError, IsADirectoryError, OSError):

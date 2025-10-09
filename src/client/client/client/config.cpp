@@ -1,8 +1,5 @@
 // server.info format: a single line 'host:port'
 #include "config.h"
-#include <fstream>
-#include <string>
-#include <cctype>
 #include "text_utils.h"
 
 // Trim whitespace from both ends of a string

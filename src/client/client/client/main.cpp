@@ -249,7 +249,6 @@ int main(){
         // copy the whole identity struct (username, client_id, rsa_private_pem)
         client_state.client_identity = me_file;
         client_state.has_id = true;
-        // (optional) comment this out if you want it silent:
         std::cout << "Loaded identity (already registered as " << client_state.client_identity.username << ")\n";
     }
 

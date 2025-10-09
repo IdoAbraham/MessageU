@@ -13,8 +13,8 @@ public:
     void close() noexcept;
 
 private:
-    boost::asio::io_context io_context_;
-    boost::asio::ip::tcp::socket socket_;
-    std::string host_;
-    unsigned short port_;
+    boost::asio::io_context io_context;
+    boost::asio::ip::tcp::socket socket;
+    std::string host;
+    unsigned short port;
 };

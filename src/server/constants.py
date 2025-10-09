@@ -4,6 +4,8 @@
 CLIENT_VERSION = 1
 SERVER_VERSION = 2
 DEFAULT_PORT = 1357
+MIN_PORT = 1
+MAX_PORT = 65535
 
 # Filenames / network bind
 MYPORT_FILENAME = "myport.info"
@@ -41,8 +43,11 @@ MSG_TYPE_REQ_SYM = 1   # "Request for symmetric key"
 MSG_TYPE_SEND_SYM = 2   # "Send your symmetric key"
 MSG_TYPE_TEXT = 3   # "Send a text message"
 VALID_MSG_TYPES = (MSG_TYPE_REQ_SYM, MSG_TYPE_SEND_SYM, MSG_TYPE_TEXT)
+REQUEST_HEADER_MSG_SIZE = 21  # ToID[16] + Type[1] + Size[4 LE]
+REQUEST_HEADER_START_SIZE = 17  # size - 4 bytes in the request header from 17 to 21
 
 # Bounds & limits
 MAX_PAYLOAD = 8 * 8 * 1024
 MAX_NAME = 255
 PUBKEY_SIZE = 160
+CLIENT_ID_LEN = 16

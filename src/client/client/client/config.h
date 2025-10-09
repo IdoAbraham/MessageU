@@ -1,6 +1,8 @@
 #pragma once
 #include <string>
 #include <cstdint>
+#include <fstream>
+#include <cctype>
 
 struct ServerConfig {
     std::string host;

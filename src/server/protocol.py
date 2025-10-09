@@ -7,9 +7,6 @@ from typing import Tuple
 import constants as c
 
 
-# ——— socket helpers ———
-
-
 def _recv_exact(sock: socket.socket, n: int) -> bytes:
     """Read exactly n bytes from socket or raise ConnectionError on EOF."""
     data = bytearray()
@@ -22,7 +19,6 @@ def _recv_exact(sock: socket.socket, n: int) -> bytes:
 
 
 # ——— request/response headers ———
-
 
 def read_request(sock: socket.socket) -> Tuple[bytes, int, int, bytes]:
     """

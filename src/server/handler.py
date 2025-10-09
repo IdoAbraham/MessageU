@@ -84,7 +84,7 @@ class Handler:
 
     def _handle_get_pubkey(self, _client_id: bytes, payload: bytes) -> tuple[int, bytes]:
         """Return (ClientID + 160-byte pubkey) for the requested id."""
-        if len(payload) != 16:
+        if len(payload) != c.CLIENT_ID_LEN:
             return c.RESP_ERROR, b""
         got = self.store.get_pubkey(payload)
         if not got:
@@ -94,19 +94,19 @@ class Handler:
 
     def _handle_send_message(self, client_id: bytes, payload: bytes) -> tuple[int, bytes]:
         """
-        Queue a message: ToID[16] + Type[1] + Size[4 LE] + Content[Size].
+        Queue a message: ToID[16] + Type[1] + Size[4 LE] (= 21) + Content[Size].
         Length is fully verified here. Store enforces recipient/sender existence.
         """
-        if len(payload) < 16 + 1 + 4:
+        if len(payload) < c.REQUEST_HEADER_MSG_SIZE:
             return c.RESP_ERROR, b""
-        to_id = payload[:16]
-        mtype = payload[16]
+        to_id = payload[:c.CLIENT_ID_LEN]  # 0 - 15
+        mtype = payload[c.CLIENT_ID_LEN]  # 16
         if mtype not in c.VALID_MSG_TYPES:
             return c.RESP_ERROR, b""
-        size = int.from_bytes(payload[17:21], 'little')
-        if 21 + size != len(payload):
+        size = int.from_bytes(payload[c.REQUEST_HEADER_START_SIZE:c.REQUEST_HEADER_MSG_SIZE], 'little')  # 17-21
+        if c.REQUEST_HEADER_MSG_SIZE + size != len(payload):
             return c.RESP_ERROR, b""
-        content = payload[21:]
+        content = payload[c.REQUEST_HEADER_MSG_SIZE:]  # 21 - till end
         msg_id = self.store.add_message(to_id, client_id, mtype, content)
         # response payload = ToID[16] + MessageID[4 LE]
         logging.info("msg queued id=%d to=%s type=%d size=%d", msg_id, to_id.hex(), mtype, len(content))
