@@ -14,6 +14,9 @@ logging.basicConfig(level=logging.INFO, format=c.LOG_FORMAT)
 
 
 def handle_client(conn: socket.socket, addr, handler: Handler):
+    """
+    Serve a single TCP client until it closes or a parse error occurs
+    """
     with conn:
         logging.info("conn from %s:%s", *addr)
         try:
@@ -35,10 +38,12 @@ def handle_client(conn: socket.socket, addr, handler: Handler):
             logging.info("conn closed %s:%s", *addr)
 
 
-# ───────── startup helpers ─────────
-
 def _read_port_from_file(path: str, default_port: int) -> int:
-    """Try to read a port from file; warn (don’t crash) and return default on any error."""
+    """
+    Read a TCP port from a file, on any issue - log a warning and use default
+    Returns:
+         int: The configured port or default_port if the file/content is invalid
+    """
     try:
         with open(path, 'r', encoding='utf-8') as f:
             data = f.read().strip()
@@ -55,7 +60,9 @@ def _read_port_from_file(path: str, default_port: int) -> int:
 
 
 def main():
-    """Create store/handler, bind socket,and creates thread per connection."""
+    """
+    Initialize storage/handler, bind a listening socket and accept clients
+    """
     port_file = str(os.path.join(os.path.dirname(__file__), c.MYPORT_FILENAME))
     port = _read_port_from_file(port_file, c.DEFAULT_PORT)
 

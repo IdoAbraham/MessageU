@@ -49,7 +49,7 @@ static void cmd_register(ClientState& st) {
         return;
     }
 
-    std::string name = read_line("Enter user name (ASCII): ");
+    std::string name = read_line("Enter user name: ");
     try {
         // perform REGISTER (this should fill st.me.client_id and set st.has_id = true)
         do_register(st, name);
@@ -76,7 +76,7 @@ static void cmd_list(ClientState& st) {
         }
 
         for (const auto& item : items) {
-            std::cout << bytes_to_hex(item.client_id, protocol::CLIENT_ID_LEN) << "  " << item.name << "\n";
+            std::cout << item.name << "\n";
         }
     }
     catch (const std::exception& ex) {
