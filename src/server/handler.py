@@ -159,7 +159,7 @@ class Handler:
         messages = self.store.pull_messages(client_id)
         response_parts = []
         for msg in messages:
-            # m: (ID, FromClient, Type, Content)
+            # msg: (ID, FromClient, Type, Content)
             msg_id = int(msg[0])
             from_id = msg[1]
             msg_type = int(msg[2])
