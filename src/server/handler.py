@@ -1,6 +1,7 @@
 # messageu/handler.py
 import logging
 import constants as c
+import struct
 
 
 class Handler:
@@ -133,16 +134,15 @@ class Handler:
         Raises:
             None (storage may raise ValueError which results in RESP_ERROR)
         """
-        if len(payload) < c.REQUEST_HEADER_MSG_SIZE:
+        header_size = struct.calcsize(c.SENDMSG_HEADER_FORMAT)
+        if len(payload) < header_size:
             return c.RESP_ERROR, b""
-        to_id = payload[:c.CLIENT_ID_LEN]  # 0 - 15
-        msg_type = payload[c.CLIENT_ID_LEN]  # 16
+        to_id, msg_type, size = struct.unpack_from(c.SENDMSG_HEADER_FORMAT, payload, 0)
         if msg_type not in c.VALID_MSG_TYPES:
             return c.RESP_ERROR, b""
-        size = int.from_bytes(payload[c.REQUEST_HEADER_START_SIZE:c.REQUEST_HEADER_MSG_SIZE], 'little')  # 17-21
-        if c.REQUEST_HEADER_MSG_SIZE + size != len(payload):
+        if header_size + size != len(payload):
             return c.RESP_ERROR, b""
-        content = payload[c.REQUEST_HEADER_MSG_SIZE:]  # 21 - till end
+        content = payload[header_size:]  # rest of the request
         msg_id = self.store.add_message(to_id, client_id, msg_type, content)
         # response payload = ToID[16] + MessageID[4 LE]
         logging.info("msg queued id=%d to=%s type=%d size=%d", msg_id, to_id.hex(), msg_type, len(content))
@@ -164,9 +164,7 @@ class Handler:
             from_id = msg[1]
             msg_type = int(msg[2])
             content = msg[3]
-            response_parts.append(from_id)  # 16
-            response_parts.append(msg_id.to_bytes(4, 'little'))  # 4
-            response_parts.append(bytes([msg_type]))  # 1
-            response_parts.append(len(content).to_bytes(4, 'little'))  # 4
-            response_parts.append(content)  # N
+            fixed_msg_to_send = struct.pack(c.PULLMSG_RECORD_PREFIX_FORMAT, from_id, msg_id, msg_type, len(content))
+            response_parts.append(fixed_msg_to_send)
+            response_parts.append(content)
         return c.RESP_PULL_OK, b"".join(response_parts)

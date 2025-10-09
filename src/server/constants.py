@@ -34,17 +34,16 @@ RESP_ERROR = 9000
 # Wire formats (little‑endian)
 # ReqHeader: <16s B H I (client_id, version, code, payload_size)
 # RespHeader: <B H I (version, code, payload_size)
-REQUEST_HEADER_FORMAT = "<16sBHI"
-RESPONSE_HEADER_FORMAT = "<BHI"
-
+REQUEST_HEADER_FORMAT = "<16sBHI"         # ClientID[16] + Version[4] + Code[2] + PayloadSize[4]
+RESPONSE_HEADER_FORMAT = "<BHI"           # Version[1] + Code[2] + PayloadSize[4]
+SENDMSG_HEADER_FORMAT = "<16sBI"          # ToID[16] + Type[1] + Size[4]
+PULLMSG_RECORD_PREFIX_FORMAT = "<16sIBI"  # FromID[16] + MsgID[4] + Type[1] + Size[4]
 
 # Message types (per client logic; server stores as-is)
 MSG_TYPE_REQ_SYM = 1   # "Request for symmetric key"
 MSG_TYPE_SEND_SYM = 2   # "Send your symmetric key"
 MSG_TYPE_TEXT = 3   # "Send a text message"
 VALID_MSG_TYPES = (MSG_TYPE_REQ_SYM, MSG_TYPE_SEND_SYM, MSG_TYPE_TEXT)
-REQUEST_HEADER_MSG_SIZE = 21  # ToID[16] + Type[1] + Size[4 LE]
-REQUEST_HEADER_START_SIZE = 17  # size - 4 bytes in the request header from 17 to 21
 
 # Bounds & limits
 MAX_PAYLOAD = 8 * 8 * 1024
