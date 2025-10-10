@@ -15,25 +15,24 @@ logging.basicConfig(level=logging.INFO, format=c.LOG_FORMAT)
 
 def handle_client(conn: socket.socket, addr, handler: Handler):
     """
-    Serve a single TCP client until it closes or a parse error occurs
+    Process exactly one request on this TCP connection: read - handle - respond - close
     """
     with conn:
         logging.info("conn from %s:%s", *addr)
         try:
-            while True:
-                try:
-                    client_id, ver, code, payload = p.read_request(conn)
+            client_id, ver, code, payload = p.read_request(conn)
+            if ver != c.CLIENT_VERSION:
+                resp_code, resp_body = c.RESP_ERROR, b""
+            else:
+                resp_code, resp_body = handler.handle(client_id, code, payload)
 
-                    if ver != c.CLIENT_VERSION:
-                        resp_code, resp_body = c.RESP_ERROR, b""
-                    else:
-                        resp_code, resp_body = handler.handle(client_id, code, payload)
+            conn.sendall(p.build_response(resp_code, resp_body))
 
-                    conn.sendall(p.build_response(resp_code, resp_body))
-
-                except (ConnectionError, EOFError, ValueError):
-                    # client closed / parse error -> close
-                    break
+        except (ConnectionError, EOFError, ValueError):
+            try:
+                conn.sendall(p.build_response(c.RESP_ERROR, b""))
+            except OSError:
+                pass
         finally:
             logging.info("conn closed %s:%s", *addr)
 

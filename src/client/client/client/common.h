@@ -77,8 +77,7 @@ struct ClientState {
     std::string  server_host;
     uint16_t server_port;
     ClientIdentity client_identity;
-    class TcpClient* tcp;
     std::unordered_map<std::string, std::array<unsigned char, 16>> other_users_aes_keys;
 
-    ClientState() : has_id(false), server_host(), server_port(0), client_identity(), tcp(nullptr) {}
+    ClientState() : has_id(false), server_host(), server_port(0), client_identity() {}
 };

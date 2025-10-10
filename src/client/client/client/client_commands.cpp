@@ -39,19 +39,20 @@ namespace {
     }
 
 	// Send a full request and read the response body. Throws on any error.
-    static inline std::vector<unsigned char>send_request_and_read_body(const ClientState& st, const std::vector<unsigned char>& request,
-            unsigned short expected_code,
-            unsigned int expected_size)
+    static inline std::vector<unsigned char>send_request_and_read_body(const ClientState& st,const std::vector<unsigned char>& request,
+        unsigned short expected_code,unsigned int   expected_size)
     {
-        if (!st.tcp) 
-            throw std::runtime_error("connection not initialized");
-        st.tcp->write_all(request);
+        TcpClient tcp(st.server_host, st.server_port);
+        tcp.connect();
+        tcp.write_all(request);
 
-        auto rh = read_response_header(*st.tcp, expected_code, expected_size);
+        auto rh = read_response_header(tcp, expected_code, expected_size);
 
         std::vector<unsigned char> body;
         if (rh.size > 0)
-            st.tcp->read_exact(rh.size, body);
+            tcp.read_exact(rh.size, body);
+
+        tcp.close();
         return body;
     }
 

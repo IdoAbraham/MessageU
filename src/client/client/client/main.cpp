@@ -234,15 +234,6 @@ int main(){
     }
     client_state.server_host = server_configuration.host;
     client_state.server_port = server_configuration.port;
-    TcpClient tcp(client_state.server_host, client_state.server_port);
-    try {
-        tcp.connect();
-    }
-    catch (const std::exception& ex) {
-        std::cerr << "ERROR: cannot connect to server " << client_state.server_host << ":" << client_state.server_port << " (" << ex.what() << ")\n";
-        return 1;
-	}
-    client_state.tcp = &tcp;
     std::cout << "Server: " << client_state.server_host << ":" << client_state.server_port << "\n";
     ClientIdentity me_file;
     if (load_identity_from(app::ME_INFO_FILE, me_file)) {
@@ -275,5 +266,4 @@ int main(){
         default: std::cout << "Unknown option.\n"; break;
         }
     }
-    tcp.close();
 }
