@@ -1,7 +1,7 @@
 #include "basic_commands.h"
 #include "protocol_utils.h"
-#include "crypto\RSAWrapper.h"
-#include "crypto\Base64Wrapper.h"
+#include "crypto/RSAWrapper.h"
+#include "crypto/Base64Wrapper.h"
 
 bool build_register_request(const ClientState& st, const std::string& name, std::vector<unsigned char>& out)
 {

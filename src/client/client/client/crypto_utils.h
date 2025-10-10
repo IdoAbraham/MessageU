@@ -1,9 +1,9 @@
 #pragma once
 #include "common.h"
 #include "text_utils.h"
-#include "crypto\AESWrapper.h"
-#include "crypto\RSAWrapper.h"
-#include "crypto\Base64Wrapper.h"
+#include "crypto/AESWrapper.h"
+#include "crypto/RSAWrapper.h"
+#include "crypto/Base64Wrapper.h"
 
 // Store a 16-byte AES key for a given user ID (16 bytes).
 inline void store_aes_key_for_user(ClientState& st, const unsigned char id[protocol::CLIENT_ID_LEN], const unsigned char aes_key[app::AES_KEY_SIZE]) {

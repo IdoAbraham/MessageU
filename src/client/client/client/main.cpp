@@ -4,8 +4,8 @@
 #include "client_commands.h"
 #include "client_identity.h"
 #include "text_utils.h"
-#include "crypto\RSAWrapper.h"
-#include "crypto\Base64Wrapper.h"
+#include "crypto/RSAWrapper.h"
+#include "crypto/Base64Wrapper.h"
 #include "crypto_utils.h"
 
 // ---------- helpers ----------
@@ -93,8 +93,7 @@ static void cmd_get_pubkey(ClientState& st) {
             return;
         }
         auto res = do_get_pubkey(st, id);
-        std::cout << "User: " << user << "\n"
-                  << "PK:   (" << bytes_to_hex(res.pubkey.data(), res.pubkey.size()) << ")\n";
+        std::cout << "Public key received\n";
     }
     catch (const std::exception& ex) {
         std::cout << "GetPubKey failed: " << ex.what() << "\n";
@@ -102,7 +101,7 @@ static void cmd_get_pubkey(ClientState& st) {
 }
 
 static void cmd_send_text(ClientState& st) {
-    std::string username = read_line("Send Message To: ");
+    std::string username = read_line("Send Message To (Username): ");
     unsigned char to_id[protocol::CLIENT_ID_LEN]{};
 
     try {
@@ -121,7 +120,7 @@ static void cmd_send_text(ClientState& st) {
         std::string cipher = aes_for_peer.encrypt(text.data(), (unsigned)text.size());
         std::vector<unsigned char> content(cipher.begin(), cipher.end());
         auto res = do_send_message(st, to_id, protocol::MSG_TYPE_TEXT, content);
-        std::cout << "Sent encrypted message " << res.message_id << " to " << username << "\n";
+        std::cout << "Sent encrypted message to " << username << "\n";
 
     }
     catch (const std::exception& ex) {
@@ -250,7 +249,7 @@ int main(){
         client_state.client_identity.rsa_private_pem = Base64Wrapper::encode(private_key);
     }
 
-    for (;;) {
+    while(true) {
         print_menu();
         int choice = read_menu_choice();
 
