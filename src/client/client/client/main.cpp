@@ -8,8 +8,11 @@
 #include "crypto/Base64Wrapper.h"
 #include "crypto_utils.h"
 
-// ---------- helpers ----------
-// read a full line safely
+/**
+ * Read a line from stdin after printing a prompt
+ * @param prompt C-string prompt to display before reading
+ * @return The line as entered (without the trailing newline)
+ */
 static std::string read_line(const char* prompt) {
     std::cout << prompt;
     std::string s;
@@ -17,6 +20,9 @@ static std::string read_line(const char* prompt) {
     return s;
 }
 
+/**
+ * Print the interactive menu options
+ */
 static void print_menu() {
     std::cout <<
         "\nMessageU Client at your service.\n"
@@ -30,7 +36,11 @@ static void print_menu() {
         "0) Exit client\n"
         "?\n";
 }
-// parse an int menu choice from a line
+
+/**
+ * Read and parse a numeric menu choice from stdin
+ * @return The parsed integer, or -1 if the line is empty or contains non-digits
+ */
 static int read_menu_choice() {
     std::string line = read_line("> ");
     if (line.empty()) 
@@ -42,7 +52,12 @@ static int read_menu_choice() {
     return std::atoi(line.c_str());
 }
 
-// ---------- commands ----------
+/**
+ * REGISTER flow: send register request and persist identity to "me.info"
+ * If st.has_id == false (not registered yet).
+ * Writes three-line identity file (username, hex client_id, private key text)
+ * @param st Client state (updated on success: st.has_id=true and client_id filled)
+ */
 static void cmd_register(ClientState& st) {
     if (st.has_id) {
         std::cout << "Error: already registered (me.info exists).\n";
@@ -51,15 +66,9 @@ static void cmd_register(ClientState& st) {
 
     std::string name = read_line("Enter user name: ");
     try {
-        // perform REGISTER (this should fill st.me.client_id and set st.has_id = true)
         do_register(st, name);
-
-        // make sure username is set in the identity we persist
         st.client_identity.username = name;
-
-        // write 3-line me.info (throws on failure in your implementation)
         save_identity_to_or_throw(app::ME_INFO_FILE, st.client_identity);
-
         std::cout << "Saved identity to " << app::ME_INFO_FILE << "\n";
         std::cout << "Registered.\n";
     }
@@ -68,13 +77,16 @@ static void cmd_register(ClientState& st) {
     }
 }
 
+/**
+ * LIST flow: fetch and print the current directory of users
+ * @param st Client state
+ */
 static void cmd_list(ClientState& st) {
     try {
         auto items = do_list(st);
         if (items.empty()) { 
             std::cout << "(no clients found)\n"; return; 
         }
-
         for (const auto& item : items) {
             std::cout << item.name << "\n";
         }
@@ -84,6 +96,10 @@ static void cmd_list(ClientState& st) {
     }
 }
 
+/**
+ * GET_PUBKEY flow: ask for a username, resolve to ClientID, then fetch public key
+ * @param st Client state
+ */
 static void cmd_get_pubkey(ClientState& st) {
     std::string user = read_line("Get Public Key from (Username): ");
     unsigned char id[protocol::CLIENT_ID_LEN]{};
@@ -100,6 +116,11 @@ static void cmd_get_pubkey(ClientState& st) {
     }
 }
 
+/**
+ * TEXT flow: prompt for username and text, AES-encrypt with cached key, SEND_MESSAGE(Type=3)
+ * If no AES key exists for the chosen peer, prints a notice and aborts
+ * @param st Client state
+ */
 static void cmd_send_text(ClientState& st) {
     std::string username = read_line("Send Message To (Username): ");
     unsigned char to_id[protocol::CLIENT_ID_LEN]{};
@@ -128,6 +149,16 @@ static void cmd_send_text(ClientState& st) {
     }
 }
 
+/**
+ * PULL flow: retrieve pending messages and print each by type
+ * @param st Client state
+ * @details For each message:
+ *  - Type=1 (REQ_AES): prints a fixed "Request for symmetric key" notice
+ *  - Type=2 (SEND_AES): decrypts the RSA-wrapped AES key and caches it; prints status
+ *  - Type=3 (TEXT): if an AES key exists for the sender, decrypts and prints plaintext;
+ *                   otherwise prints an informative notice
+ *  - Unknown type: prints an "unsupported message type"”" notice
+ */
 static void cmd_pull(ClientState& st) {
     try {
         const auto messages = do_pull_with_names(st);
@@ -136,14 +167,13 @@ static void cmd_pull(ClientState& st) {
         }
         for (const auto& m : messages) {
             std::cout << "From: " << (m.sender_name.empty() ? "<unknown>" : m.sender_name) << "\n";
-
-            if (m.msg_type == protocol::MSG_TYPE_REQ_AES) {
-                // Type=1 → print the fixed text (assignment)
+            // Type=1
+            if (m.msg_type == protocol::MSG_TYPE_REQ_AES) { 
                 std::cout << "Content:\nRequest for symmetric key\n";
 
             }
+            // Type=2
             else if (m.msg_type == protocol::MSG_TYPE_SEND_AES) {
-                // Type=2 → decrypt & store, then print the fixed text
                 if (!absorb_aes_key_from_ciphertext(st, m.from_id, m.content)) {
                     std::cout << "Content:\ninvalid symmetric key (ignored)\n";
                 }
@@ -152,8 +182,8 @@ static void cmd_pull(ClientState& st) {
                 }
 
             }
+            // Type=3
             else if (m.msg_type == protocol::MSG_TYPE_TEXT) {
-                // Type=3 → (for now) show as-is; in Step 6 we’ll decrypt if key exists
                 AESWrapper aes_for_sender;
                 if (try_make_aes_for_user(st, m.from_id, aes_for_sender)) {
                     std::string plain = aes_for_sender.decrypt(reinterpret_cast<const char*>(m.content.data()),static_cast<unsigned>(m.content.size()));
@@ -163,10 +193,9 @@ static void cmd_pull(ClientState& st) {
                     std::cout << "Content:\ncan't decrypt message\n";
                 }
             }
+            // Fallback for unsupported/unknown types
             else {
-                // Fallback for unsupported/unknown types
-                std::cout << "Content:\nunsupported message type ("
-                    << static_cast<unsigned>(m.msg_type) << ") " << "\n";
+                std::cout << "Content:\nunsupported message type ("<< static_cast<unsigned>(m.msg_type) << ") " << "\n";
             }
 
             std::cout << "-----<EOM>-----\n";
@@ -177,6 +206,10 @@ static void cmd_pull(ClientState& st) {
     }
 }
 
+/**
+ * REQ_AES flow: request a symmetric key from another user (SEND_MESSAGE Type=1 with empty content)
+ * @param st Client state
+ */
 static void cmd_request_key(ClientState& st) {
 std::string username = read_line("Request symmetric key from (Username): ");
     unsigned char to_id[protocol::CLIENT_ID_LEN]{};
@@ -186,7 +219,7 @@ std::string username = read_line("Request symmetric key from (Username): ");
             std::cout << "No such user.\n";
             return;
         }
-        std::vector<unsigned char> empty; // Type=1 has empty content
+        std::vector<unsigned char> empty;
         auto res = do_send_message(st, to_id, protocol::MSG_TYPE_REQ_AES, empty);
         std::cout << "Sent key request to " << username << "\n";
     }
@@ -195,6 +228,11 @@ std::string username = read_line("Request symmetric key from (Username): ");
     }
 }
 
+/**
+ * SEND_AES flow: generate a fresh AES-128 key, encrypt it with the peer's RSA pubkey, and send (Type=2)
+ * On success, the clear AES key is also cached locally for that peer
+ * @param st Client state
+ */
 static void cmd_send_key(ClientState& st) {
     std::string username = read_line("Send symmetric key to (Username): ");
     unsigned char to_id[protocol::CLIENT_ID_LEN]{};
@@ -205,19 +243,18 @@ static void cmd_send_key(ClientState& st) {
             return;
         }
 
-        // 1) Get peer public key (160B) from server
         PubKeyResult pk = do_get_pubkey(st, to_id);
 
-        // 2) Generate fresh AES key and store it locally for this user
+        // Generate fresh AES key and store it locally for this user
         unsigned char aes_key[app::AES_KEY_SIZE];
         AESWrapper::GenerateKey(aes_key, static_cast<unsigned int>(app::AES_KEY_SIZE));
         store_aes_key_for_user(st, to_id, aes_key);
 
-        // 3) RSA-encrypt the AES key with peer's public key
+        // RSA-encrypt the AES key with peer's public key
         RSAPublicWrapper peer_pub(reinterpret_cast<const char*>(pk.pubkey.data()), static_cast<unsigned int>(pk.pubkey.size()));
         std::string enc_key = peer_pub.encrypt(reinterpret_cast<const char*>(aes_key),static_cast<unsigned int>(app::AES_KEY_SIZE));
 
-        // 4) Send as Type=2
+        // Send as Type=2
         std::vector<unsigned char> content(enc_key.begin(), enc_key.end());
         auto res = do_send_message(st, to_id, protocol::MSG_TYPE_SEND_AES, content);
 
@@ -228,6 +265,14 @@ static void cmd_send_key(ClientState& st) {
     }
 }
 
+/**
+ * Program entry point: load config & identity, then run the interactive menu loop
+ * @return Process exit code (0 on normal exit)
+ * @details Startup sequence:
+ *  1) Load server endpoint from "server.info" (host:port)
+ *  2) Try to load "me.info"; if present, set st.has_id and identity fields
+ *  3) Loop: print menu -> read choice -> dispatch cmd_* handlers.
+ */
 int main(){
     ClientState client_state;
     ServerConfig server_configuration;
@@ -241,7 +286,6 @@ int main(){
     std::cout << "Server: " << client_state.server_host << ":" << client_state.server_port << "\n";
     ClientIdentity me_file;
     if (load_identity_from(app::ME_INFO_FILE, me_file)) {
-        // copy the whole identity struct (username, client_id, rsa_private_pem)
         client_state.client_identity = me_file;
         client_state.has_id = true;
         std::cout << "Loaded identity (already registered as " << client_state.client_identity.username << ")\n";
