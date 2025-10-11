@@ -163,6 +163,11 @@ static void cmd_pull(ClientState& st) {
                     std::cout << "Content:\ncan't decrypt message\n";
                 }
             }
+            else {
+                // Fallback for unsupported/unknown types
+                std::cout << "Content:\nunsupported message type ("
+                    << static_cast<unsigned>(m.msg_type) << ") " << "\n";
+            }
 
             std::cout << "-----<EOM>-----\n";
         }

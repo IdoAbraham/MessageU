@@ -5,13 +5,24 @@
 
 namespace { 
 
+    /**
+     * Parsed response header (Version[1], Code[2 LE], Size[4 LE]).
+     */
     struct RespHeader {
         unsigned char  ver;
         unsigned short code;
         unsigned int   size;
     };
 
-	// Read and validate response header (7 bytes). Throws on any error.
+    /**
+     * Read and validate a response header from tcp
+     * @param tcp Connected TCP client
+     * @param expected_code Response code expected for the request
+     * @param expected_size Expected payload size
+     * @return Parsed header (version, code, size)
+     * @throws std::runtime_error on protocol violations (bad version/code/size)
+     * @throws boost::system::system_error on I/O failure
+     */    
     inline RespHeader read_response_header(TcpClient& tcp, unsigned short expected_code, unsigned int expected_size)
     {
         std::vector<unsigned char> hdr;
@@ -38,7 +49,16 @@ namespace {
         return response;
     }
 
-	// Send a full request and read the response body. Throws on any error.
+    /**
+     * Send a complete request and read the raw response body
+     * @param st Client state (for host/port)
+     * @param request Serialized request bytes (header + payload)
+     * @param expected_code Expected response code
+     * @param expected_size Expected payload size; use 0xFFFFFFFF when variable-length records are expected
+     * @return Raw response body bytes (without the header)
+     * @throws std::runtime_error on protocol errors
+     * @throws boost::system::system_error on transport errors
+     */
     static inline std::vector<unsigned char>send_request_and_read_body(const ClientState& st,const std::vector<unsigned char>& request,
         unsigned short expected_code,unsigned int   expected_size)
     {

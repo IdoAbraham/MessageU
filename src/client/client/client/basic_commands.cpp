@@ -25,29 +25,18 @@ bool build_register_request(const ClientState& st, const std::string& name, std:
     encode_name_255(name, payload);
     payload.insert(payload.end(), public_key.begin(), public_key.end());
 
-	// Header: client_id[16 zeros] + ver(1) + code(2) + size(4) + payload body (client_id=0 for REGISTER)
-    out.clear();
-    out.reserve(protocol::CLIENT_ID_LEN + 1 + 2 + 4 + payload.size());
-    out.insert(out.end(), protocol::CLIENT_ID_LEN, 0x00);
-    out.push_back(protocol::VERSION);
-    put_le16((unsigned short)protocol::REQ_REGISTER, out);
-    put_le32((unsigned int)payload.size(), out);
-    out.insert(out.end(), payload.begin(), payload.end());
+	// Header: client_id[16] + ver(1) + code(2) + size(4) + payload body (client_id=0 for REGISTER)
+    append_header(nullptr, static_cast<unsigned short>(protocol::REQ_REGISTER), static_cast<unsigned int>(payload.size()), out);
+    append_payload(payload, out);
     return true;
 }
 
 bool build_list_request(const ClientState& st, std::vector<unsigned char>& out)
 {
     if (!st.has_id)
-        return false;  // must be registered
-
-	// Header: client_id[16 zeros] + ver(1) + code(2) + size(4) + payload body (empty)
-    out.clear();
-    out.reserve(protocol::CLIENT_ID_LEN + 1 + 2 + 4);
-    out.insert(out.end(), st.client_identity.client_id, st.client_identity.client_id + protocol::CLIENT_ID_LEN);
-    out.push_back(protocol::VERSION);
-    put_le16((unsigned short)protocol::REQ_LIST, out);
-    put_le32(0u, out);
+        return false;
+    // Payload is empty
+    append_header(st.client_identity.client_id, static_cast<unsigned short>(protocol::REQ_LIST), 0u, out);
     return true;
 }
 
@@ -61,14 +50,9 @@ bool build_get_pubkey_request(const ClientState& st, const unsigned char target_
     payload.reserve(protocol::CLIENT_ID_LEN);
     payload.insert(payload.end(), target_id, target_id + protocol::CLIENT_ID_LEN);
 
-	// Header: client_id[16 zeros] + ver(1) + code(2) + size(4) + payload body (client_id[16])
-    out.clear();
-    out.reserve(protocol::CLIENT_ID_LEN + 1 + 2 + 4 + payload.size());
-    out.insert(out.end(), st.client_identity.client_id, st.client_identity.client_id + protocol::CLIENT_ID_LEN);
-    out.push_back(protocol::VERSION);
-    put_le16((unsigned short)protocol::REQ_GET_PUBKEY, out);
-    put_le32((unsigned int)payload.size(), out);
-    out.insert(out.end(), payload.begin(), payload.end());
+    append_header(st.client_identity.client_id,static_cast<unsigned short>(protocol::REQ_GET_PUBKEY),
+        static_cast<unsigned int>(payload.size()), out);
+    append_payload(payload, out);
     return true;
 }
 
@@ -78,39 +62,30 @@ bool build_send_message_request(const ClientState& st, const unsigned char to_id
 {
     if (!st.has_id)
         return false;
-	if (content.size() > std::numeric_limits<unsigned int>::max()) // too large
+	if (content.size() > std::numeric_limits<unsigned int>::max()) // Too large
         return false;
 
     std::vector<unsigned char> payload;
+	// Payload: ToID[16] + Type[1] + Size[4 LE] + Content[N]
     payload.reserve(protocol::CLIENT_ID_LEN + 1 + 4 + content.size());
     payload.insert(payload.end(), to_id, to_id + protocol::CLIENT_ID_LEN);
     payload.push_back(msg_type);
     put_le32(static_cast<unsigned int>(content.size()), payload);
-    payload.insert(payload.end(), content.begin(), content.end());
+    if (!content.empty())
+        payload.insert(payload.end(), content.begin(), content.end());
 
-    // Header: client_id[16 zeros] + ver(1) + code(2) + size(4) + payload body (ToID[16] + Type[1] + Size[4] + Content[N])
-    out.clear();
-    out.reserve(protocol::CLIENT_ID_LEN + 1 + 2 + 4 + payload.size());
-    out.insert(out.end(), st.client_identity.client_id, st.client_identity.client_id + protocol::CLIENT_ID_LEN);
-    out.push_back(protocol::VERSION);
-    put_le16(static_cast<unsigned short>(protocol::REQ_SEND_MESSAGE), out);
-    put_le32(static_cast<unsigned int>(payload.size()), out);
-    out.insert(out.end(), payload.begin(), payload.end());
+    append_header(st.client_identity.client_id, static_cast<unsigned short>(protocol::REQ_SEND_MESSAGE),
+        static_cast<unsigned int>(payload.size()), out);
+    append_payload(payload, out);
     return true;
 }
 
 
 bool build_pull_request(const ClientState& st, std::vector<unsigned char>& out)
 {
-    if (!st.has_id)
+    if (!st.has_id) 
         return false;
-
-	// Header: client_id[16 zeros] + ver(1) + code(2) + size(4) + payload body (empty)
-    out.clear();
-    out.reserve(protocol::CLIENT_ID_LEN + 1 + 2 + 4);
-    out.insert(out.end(), st.client_identity.client_id, st.client_identity.client_id + protocol::CLIENT_ID_LEN);
-    out.push_back(protocol::VERSION);
-    put_le16(static_cast<unsigned short>(protocol::REQ_PULL), out);
-    put_le32(0u, out);
+	// Payload is empty
+    append_header(st.client_identity.client_id, static_cast<unsigned short>(protocol::REQ_PULL), 0u, out);
     return true;
 }

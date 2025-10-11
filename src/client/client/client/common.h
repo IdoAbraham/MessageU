@@ -60,7 +60,12 @@ namespace protocol {
     static const std::size_t PUBKEY_LEN = 160;
 }
 
-// ---------------- Client Identity ----------------
+/**
+ * Local identity loaded from "me.info": username, binary ClientID, and private key text
+ *
+ * The private key is stored as text (e.g. PEM/base64) and later decoded by the crypto wrappers
+ * The default constructor zeroes the 16 byte ClientID
+ */
 struct ClientIdentity {
     std::string   username;                               
     unsigned char client_id[protocol::CLIENT_ID_LEN];      
@@ -71,7 +76,12 @@ struct ClientIdentity {
             client_id[i] = 0;
     }
 };
-// ---------------- Client state ----------------
+/**
+ * Process wide client state: server endpoint, identity, and cached symmetric keys
+ *
+ * @note other_users_aes_keys maps 16 byte client IDs (hex string) to 16 byte AES keys
+ *       The key format is the raw 16 bytes (AES-128).
+ */
 struct ClientState {
     bool has_id;
     std::string  server_host;

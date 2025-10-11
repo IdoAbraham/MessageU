@@ -1,8 +1,12 @@
-// server.info format: a single line 'host:port'
 #include "config.h"
 #include "text_utils.h"
 
-// Trim whitespace from both ends of a string
+/**
+ * Parse a decimal TCP port string with range checks
+ * @param s ASCII decimal string representing the port (digits only)
+ * @param[out] out Parsed port number on success
+ * @return true on success; false if empty/too long (>5), contains non-digits, is 0, or > 65535
+ */
 static bool parse_port(const std::string& s, uint16_t& out){
     if (s.empty() || s.size() > 5) return false;
     unsigned long val = 0;
@@ -14,7 +18,7 @@ static bool parse_port(const std::string& s, uint16_t& out){
             return false;
     }
     if (val == 0ul) 
-        return false; // ports 1..65535
+        return false;
     out = static_cast<uint16_t>(val);
     return true;
 }

@@ -1,7 +1,6 @@
 #include "client_identity.h"
 #include "text_utils.h"
 
-// Load identity from a file (me.info). Returns false if file missing/invalid.
 bool load_identity_from(const char* path, ClientIdentity& out) {
     std::ifstream in(path);
     if (!in) return false;
@@ -16,6 +15,7 @@ bool load_identity_from(const char* path, ClientIdentity& out) {
     if (line1.empty()) 
         return false;
 
+    // Decode 32 hex client ID -> 16 bytes
     unsigned char cid[protocol::CLIENT_ID_LEN];
     if (!hex_to_bytes16(line2, cid))
         return false;
@@ -27,6 +27,7 @@ bool load_identity_from(const char* path, ClientIdentity& out) {
     for (std::size_t i = 0; i < protocol::CLIENT_ID_LEN; ++i)
         out.client_id[i] = cid[i];
 
+    // Allow multi line private key: read remaining lines, trim, and append (no newlines)
     std::string key_b64 = trim(line3);
     for (std::string extra; std::getline(in, extra);)
         key_b64 += trim(extra);
@@ -36,7 +37,6 @@ bool load_identity_from(const char* path, ClientIdentity& out) {
     return true;
 }
 
-// Save identity to a file (me.info) Throws std::runtime_error on any error.
 void save_identity_to_or_throw(const char* path, const ClientIdentity& id) {
     std::ofstream out(path, std::ios::trunc);
     if (!out) 
