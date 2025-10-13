@@ -239,13 +239,13 @@ std::vector<PulledMessage> do_pull(const ClientState& st)
     if (!build_pull_request(st, request))
         throw std::runtime_error("failed to build pull request");
 
-    // body is variable: records of From[16] + MsgID[4] + Type[1] + Size[4] + Content[N]
+    // body is records of : From[16] + MsgID[4] + Type[1] + Size[4] + Content[N]
     auto payload_body = send_request_and_read_body(st, request, protocol::RESP_PULL_OK, protocol::ANY_SIZE);
 
     std::vector<PulledMessage> out;
     std::size_t off = 0;
     while (off < payload_body.size()) {
-        if (off + protocol::CLIENT_ID_LEN + 4 + 1 + 4 > payload_body.size())
+        if (off + protocol::RESPONSE_MSG_MINI_HEADER > payload_body.size())
             throw std::runtime_error("truncated pull record header");
 
         PulledMessage m{};
@@ -294,13 +294,13 @@ std::vector<PulledMessage> do_pull(const ClientState& st)
 
 std::vector<PulledMessage> do_pull_with_names(const ClientState& st)
 {
-    // 1) pull 
+    // pull 
     auto msgs = do_pull(st);
 
-    // 2) get one directory snapshot (LIST ignores requester)
+    // get one directory snapshot (LIST ignores requester)
     auto directory = do_list(st);
 
-    // 3) resolve names
+    // resolve names
     for (auto& m : msgs) {
         std::string name;
         bool found = lookup_username_in_directory(directory, m.from_id, name);

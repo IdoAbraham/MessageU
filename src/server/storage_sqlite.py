@@ -3,6 +3,8 @@ import sqlite3
 from datetime import datetime
 import uuid
 import threading
+from typing import List, Tuple
+
 import constants as c
 
 
@@ -66,7 +68,7 @@ class SqliteStorage:
             raise ValueError("username already exists")
         return new_cid
 
-    def list_clients(self, exclude_client_id: bytes):
+    def list_clients(self, exclude_client_id: bytes) -> List[bytes]:
         """
         Return all clients except the requester
         Returns:
@@ -87,7 +89,7 @@ class SqliteStorage:
             cur.execute("UPDATE clients SET LastSeen=? WHERE ID=?", (datetime.now(), client_id))
             self._db.commit()
 
-    def get_pubkey(self, client_id: bytes):
+    def get_pubkey(self, client_id: bytes) -> Tuple[bytes, bytes]:
         """
         Returns:
             tuple[bytes, bytes] | None: (ID, PublicKey) if the client exists, otherwise None
@@ -118,7 +120,7 @@ class SqliteStorage:
         self.update_last_seen(from_id)
         return msg_id
 
-    def pull_messages(self, for_id: bytes):
+    def pull_messages(self, for_id: bytes) -> List[tuple]:
         """
         Pop and return all queued messages for the given recipient
         Returns:

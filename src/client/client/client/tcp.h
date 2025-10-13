@@ -34,7 +34,7 @@ public:
      * @param n - Number of bytes to read
      * @param out - Output vector to fill with n bytes (resized as needed)
      * @throws boost::system::system_error on I/O failure or if connection closed before n bytes read
-     * @throws std::bad_alloc if resizing @p out fails
+     * @throws std::bad_alloc if resizing out fails
 	 */
     void read_exact(std::size_t n, std::vector<unsigned char>& out);
 

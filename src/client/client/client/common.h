@@ -17,6 +17,8 @@ namespace app {
     constexpr const char* ME_INFO_FILE = "me.info";
     constexpr std::size_t AES_KEY_SIZE = 16;
     constexpr std::size_t RESPONSE_HEADER_SIZE = 7;
+    
+
 
     enum Menu : int {
         MENU_REGISTER = 110,
@@ -31,12 +33,13 @@ namespace app {
 }
 // ---------------- Protocol constants ----------------
 namespace protocol {
-    static const uint8_t  VERSION = 1;
-    static const uint8_t  SERVER_VERSION = 2;
+    constexpr uint8_t  VERSION = 1;
+    constexpr uint8_t  SERVER_VERSION = 2;
     constexpr unsigned char MSG_TYPE_REQ_AES = 1;
     constexpr unsigned char MSG_TYPE_SEND_AES = 2;
     constexpr unsigned char MSG_TYPE_TEXT = 3;
     constexpr unsigned int ANY_SIZE = std::numeric_limits<unsigned int>::max();
+
 
 
     enum Req : uint16_t {
@@ -55,9 +58,12 @@ namespace protocol {
         RESP_ERROR = 9000
     };
 
-    static const std::size_t CLIENT_ID_LEN = 16;
-    static const std::size_t NAME_LEN = 255;
-    static const std::size_t PUBKEY_LEN = 160;
+    constexpr std::size_t CLIENT_ID_LEN = 16;
+    constexpr std::size_t NAME_LEN = 255;
+    constexpr std::size_t PUBKEY_LEN = 160;
+    constexpr std::size_t PROTOCOL_HEADER_SIZE = 23; // ClientID[16] + Ver[1] + Code[2] + Size[4]
+	constexpr std::size_t REQUEST_MSG_MINI_HEADER = 21; // FromID[16] + MsgID[4] + Type[1]
+    constexpr std::size_t RESPONSE_MSG_MINI_HEADER = 25; // ClientID[16] + MsgID[4] + Type[1] + Size[4]
 }
 
 /**
@@ -79,8 +85,8 @@ struct ClientIdentity {
 /**
  * Process wide client state: server endpoint, identity, and cached symmetric keys
  *
- * @note other_users_aes_keys maps 16 byte client IDs (hex string) to 16 byte AES keys
- *       The key format is the raw 16 bytes (AES-128).
+ * other_users_aes_keys maps 16 byte client IDs (hex string) to 16 byte AES keys
+ * The key format is the raw 16 bytes (AES-128).
  */
 struct ClientState {
     bool has_id;

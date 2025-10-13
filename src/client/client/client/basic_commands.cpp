@@ -67,7 +67,7 @@ bool build_send_message_request(const ClientState& st, const unsigned char to_id
 
     std::vector<unsigned char> payload;
 	// Payload: ToID[16] + Type[1] + Size[4 LE] + Content[N]
-    payload.reserve(protocol::CLIENT_ID_LEN + 1 + 4 + content.size());
+    payload.reserve(protocol::REQUEST_MSG_MINI_HEADER + content.size());
     payload.insert(payload.end(), to_id, to_id + protocol::CLIENT_ID_LEN);
     payload.push_back(msg_type);
     put_le32(static_cast<unsigned int>(content.size()), payload);

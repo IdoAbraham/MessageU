@@ -49,7 +49,7 @@ class Handler:
         Raises:
             UnicodeEncodeError: if name contains non-ASCII characters
         """
-        ascii_bytes = name.encode('ascii', 'strict')
+        ascii_bytes = name.encode('ascii')
         if len(ascii_bytes) > c.MAX_NAME - 1:
             ascii_bytes = ascii_bytes[:c.MAX_NAME - 1]
         return ascii_bytes + b'\x00' + bytes(c.MAX_NAME - 1 - len(ascii_bytes))
@@ -80,8 +80,6 @@ class Handler:
         except UnicodeDecodeError:
             raise ValueError("register: name must be ASCII")
         return name, pubkey
-
-    # ───── per-opcode handlers ─────
 
     def _handle_register(self, _client_id: bytes, payload: bytes) -> tuple[int, bytes]:
         """
