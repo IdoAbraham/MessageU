@@ -34,7 +34,8 @@ namespace app {
 // ---------------- Protocol constants ----------------
 namespace protocol {
     constexpr uint8_t  VERSION = 1;
-    constexpr uint8_t  SERVER_VERSION = 2;
+    constexpr uint8_t  SERVER_VERSION1 = 1;
+    constexpr uint8_t  SERVER_VERSION2 = 2;
     constexpr unsigned char MSG_TYPE_REQ_AES = 1;
     constexpr unsigned char MSG_TYPE_SEND_AES = 2;
     constexpr unsigned char MSG_TYPE_TEXT = 3;

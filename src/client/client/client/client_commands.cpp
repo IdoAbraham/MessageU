@@ -37,7 +37,7 @@ namespace {
         };
 
         // validation
-        if (response.ver != protocol::SERVER_VERSION)
+        if (response.ver != protocol::SERVER_VERSION1 && response.ver != protocol::SERVER_VERSION2)
             throw std::runtime_error("response version mismatch");
         if (response.code == protocol::RESP_ERROR)
             throw std::runtime_error("server responded with an error");
