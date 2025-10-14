@@ -1,5 +1,3 @@
-# messageu/server/server.py
-
 import os
 import socket
 import threading

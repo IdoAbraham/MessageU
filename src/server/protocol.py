@@ -1,6 +1,3 @@
-# messageu/server/protocol.py
-# Safe read/parse of framed messages + builders for responses
-
 import socket
 import struct
 from typing import Tuple

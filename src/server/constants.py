@@ -1,6 +1,3 @@
-# messageu/server/constants.py
-# Central place for protocol/version/limits (student‑friendly sized)
-
 CLIENT_VERSION = 1
 SERVER_VERSION = 2
 DEFAULT_PORT = 1357
@@ -39,7 +36,7 @@ RESPONSE_HEADER_FORMAT = "<BHI"           # Version[1] + Code[2] + PayloadSize[4
 SENDMSG_HEADER_FORMAT = "<16sBI"          # ToID[16] + Type[1] + Size[4]
 PULLMSG_RECORD_PREFIX_FORMAT = "<16sIBI"  # FromID[16] + MsgID[4] + Type[1] + Size[4]
 
-# Message types (per client logic; server stores as-is)
+# Message types
 MSG_TYPE_REQ_SYM = 1   # "Request for symmetric key"
 MSG_TYPE_SEND_SYM = 2   # "Send your symmetric key"
 MSG_TYPE_TEXT = 3   # "Send a text message"

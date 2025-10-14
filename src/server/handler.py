@@ -1,4 +1,3 @@
-# messageu/handler.py
 import logging
 import constants as c
 import struct
