@@ -1,11 +1,13 @@
 #include "config.h"
-#include <fstream>
-#include <string>
-#include <cctype>
 #include "text_utils.h"
 
-
-static bool parse_port(const std::string& s, uint16_t& out) {
+/**
+ * Parse a decimal TCP port string with range checks
+ * @param s ASCII decimal string representing the port (digits only)
+ * @param[out] out Parsed port number on success
+ * @return true on success; false if empty/too long (>5), contains non-digits, is 0, or > 65535
+ */
+static bool parse_port(const std::string& s, uint16_t& out){
     if (s.empty() || s.size() > 5) return false;
     unsigned long val = 0;
     for (std::size_t i = 0; i < s.size(); ++i) {
@@ -16,12 +18,12 @@ static bool parse_port(const std::string& s, uint16_t& out) {
             return false;
     }
     if (val == 0ul) 
-        return false; // ports 1..65535
+        return false;
     out = static_cast<uint16_t>(val);
     return true;
 }
 
-bool load_server_config(const char* path, ServerConfig& out) {
+bool load_server_config(const char* path, ServerConfig& out){
     std::ifstream in(path);
     if (!in) 
         return false;
@@ -35,7 +37,7 @@ bool load_server_config(const char* path, ServerConfig& out) {
         return false;
 
     std::size_t colon = line.find(':');
-    if (colon != std::string::npos) {
+    if (colon != std::string::npos){
         std::string host = trim(line.substr(0, colon));
         std::string port_s = trim(line.substr(colon + 1));
         uint16_t port = 0;
@@ -45,5 +47,5 @@ bool load_server_config(const char* path, ServerConfig& out) {
         out.port = port;
         return true;
     }
-	return false;
+    return false;
 }

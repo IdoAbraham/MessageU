@@ -1,14 +1,16 @@
-# messageu/handler.py
 import logging
 import constants as c
+import struct
 
 
 class Handler:
     """
-    Routes opcodes to simple handler methods.
-    Every handler returns (resp_code:int, resp_payload:bytes).
+    Route opcodes to per operation handlers and build response tuples
     """
     def __init__(self, store):
+        """
+        Keep a reference to the storage and map opcodes to handlers
+        """
         self.store = store
         self._handlers = {
             c.REQ_REGISTER:     "_handle_register",
@@ -19,40 +21,57 @@ class Handler:
         }
 
     def handle(self, client_id: bytes, code: int, payload: bytes) -> tuple[int, bytes]:
-        """Dispatch a single request to its handler"""
-        name = self._handlers.get(code)
-        if not name:
+        """
+        Dispatch a single request to the appropriate handler
+        Returns:
+            (resp_code: int, resp_payload: bytes)
+        Raises:
+            None (errors are converted to RESP_ERROR with empty payload)
+        """
+        handler_name = self._handlers.get(code)
+        if not handler_name:
             logging.warning("unknown opcode %s from %s", code, client_id.hex())
             return c.RESP_ERROR, b""
         try:
-            fn = getattr(self, name)
-            return fn(client_id, payload)
+            handler_function = getattr(self, handler_name)
+            return handler_function(client_id, payload)
         except ValueError:
             logging.warning("bad payload for opcode %s from %s (%s)", code, client_id.hex())
             return c.RESP_ERROR, b""
 
-    # ───── helpers (payload encode/decode) ─────
     @staticmethod
     def _encode_name(name: str) -> bytes:
-        """Encode ASCII name into fixed 255 bytes = name + NUL + zero padding."""
-        b = name.encode('ascii', 'strict')
-        if len(b) > c.MAX_NAME - 1:
-            b = b[:c.MAX_NAME - 1]
-        return b + b'\x00' + bytes(c.MAX_NAME - 1 - len(b))
+        """
+        Encode an ASCII username into 255 bytes: name + NUL + zero padding
+        Returns:
+            bytes: Fixed-length 255-byte representation
+        Raises:
+            UnicodeEncodeError: if name contains non-ASCII characters
+        """
+        ascii_bytes = name.encode('ascii')
+        if len(ascii_bytes) > c.MAX_NAME - 1:
+            ascii_bytes = ascii_bytes[:c.MAX_NAME - 1]
+        return ascii_bytes + b'\x00' + bytes(c.MAX_NAME - 1 - len(ascii_bytes))
 
     @staticmethod
     def _parse_register_payload(payload: bytes) -> tuple[str, bytes]:
-        """Decode register payload: Name[255 NUL-terminated ASCII] + PublicKey[160]."""
-        expect = c.MAX_NAME + c.PUBKEY_SIZE
-        if len(payload) != expect:
+        """
+        Parse register payload into (username, public_key)
+        Returns:
+            tuple[str, bytes]: (ASCII username, 160-byte public key)
+        Raises:
+            ValueError: if length is wrong, NUL is missing, name empty/non-ASCII
+        """
+        expected_len = c.MAX_NAME + c.PUBKEY_SIZE
+        if len(payload) != expected_len:
             raise ValueError("register: bad payload length")
         name_raw = payload[:c.MAX_NAME]
         pubkey = payload[c.MAX_NAME:]
 
-        nul = name_raw.find(b"\x00")
-        if nul == -1:
+        nul_index = name_raw.find(b"\x00")
+        if nul_index == -1:
             raise ValueError("register: name not NUL-terminated")
-        name_bytes = name_raw[:nul]
+        name_bytes = name_raw[:nul_index]
         if not name_bytes:
             raise ValueError("register: empty name")
         try:
@@ -61,10 +80,14 @@ class Handler:
             raise ValueError("register: name must be ASCII")
         return name, pubkey
 
-    # ───── per-opcode handlers ─────
-
     def _handle_register(self, _client_id: bytes, payload: bytes) -> tuple[int, bytes]:
-        """Create new client id; fail if name exists or key invalid."""
+        """
+        Register a new user and return the assigned client ID
+        Returns:
+            tuple[int, bytes]: (RESP_REGISTER_OK, client_id) on success; RESP_ERROR otherwise
+        Raises:
+            None (errors are converted to RESP_ERROR with empty payload)
+        """
         name, pubkey = self._parse_register_payload(payload)
         try:
             new_cid = self.store.register(name, pubkey)
@@ -74,59 +97,71 @@ class Handler:
         return c.RESP_REGISTER_OK, new_cid
 
     def _handle_clist(self, client_id: bytes, payload: bytes) -> tuple[int, bytes]:
-        """Return list of (ClientID + fixed 255-byte name), excluding requester."""
-        # payload must be empty
+        """
+        Return the list of other clients (ClientID + username)
+        Returns:
+            tuple[int, bytes]: (RESP_LIST_OK, payload) or RESP_ERROR on bad payload
+        """
         if payload:
             return c.RESP_ERROR, b""
-        recs = self.store.list_clients(client_id)
-        body = b''.join(r.client_id + self._encode_name(r.username) for r in recs)
+        clients = self.store.list_clients(client_id)
+        # rec: (ID, UserName, PublicKey, LastSeen)
+        body = b"".join(row[0] + self._encode_name(row[1]) for row in clients)
         return c.RESP_LIST_OK, body
 
     def _handle_get_pubkey(self, _client_id: bytes, payload: bytes) -> tuple[int, bytes]:
-        """Return (ClientID + 160-byte pubkey) for the requested id."""
-        if len(payload) != 16:
+        """
+        Return the (ClientID + public key) for a requested client ID
+        Returns:
+            tuple[int, bytes]: (RESP_GET_PUBKEY_OK, payload) or RESP_ERROR if unknown/invalid
+        """
+        if len(payload) != c.CLIENT_ID_LEN:
             return c.RESP_ERROR, b""
-        got = self.store.get_pubkey(payload)
-        if not got:
+        result = self.store.get_pubkey(payload)
+        if not result:
             return c.RESP_ERROR, b""
-        cid_bytes, pubkey = got
+        cid_bytes, pubkey = result
         return c.RESP_GET_PUBKEY_OK, cid_bytes + pubkey
 
     def _handle_send_message(self, client_id: bytes, payload: bytes) -> tuple[int, bytes]:
         """
-        Queue a message: ToID[16] + Type[1] + Size[4 LE] + Content[Size].
-        Length is fully verified here. Store enforces recipient/sender existence.
+        Validate and queue a message to another client
+        Returns:
+            tuple[int, bytes]: (RESP_SEND_OK, ToID+MessageID) or RESP_ERROR on validation failure
+        Raises:
+            None (storage may raise ValueError which results in RESP_ERROR)
         """
-        if len(payload) < 16 + 1 + 4:
+        header_size = struct.calcsize(c.SENDMSG_HEADER_FORMAT)
+        if len(payload) < header_size:
             return c.RESP_ERROR, b""
-        to_id = payload[:16]
-        mtype = payload[16]
-        if mtype not in c.VALID_MSG_TYPES:
+        to_id, msg_type, size = struct.unpack_from(c.SENDMSG_HEADER_FORMAT, payload, 0)
+        if msg_type not in c.VALID_MSG_TYPES:
             return c.RESP_ERROR, b""
-        size = int.from_bytes(payload[17:21], 'little')
-        if 21 + size != len(payload):
+        if header_size + size != len(payload):
             return c.RESP_ERROR, b""
-        content = payload[21:]
-        msg_id = self.store.add_message(to_id, client_id, mtype, content)
+        content = payload[header_size:]  # rest of the request
+        msg_id = self.store.add_message(to_id, client_id, msg_type, content)
         # response payload = ToID[16] + MessageID[4 LE]
-        logging.info("msg queued id=%d to=%s type=%d size=%d", msg_id, to_id.hex(), mtype, len(content))
+        logging.info("msg queued id=%d to=%s type=%d size=%d", msg_id, to_id.hex(), msg_type, len(content))
         return c.RESP_SEND_OK, to_id + int(msg_id).to_bytes(4, 'little')
 
     def _handle_pull_message(self, client_id: bytes, payload: bytes) -> tuple[int, bytes]:
         """
-        Return concatenated blocks for pending messages:
-        [ FromID(16) | MsgID(4) | Type(1) | Size(4) | Content(Size) ]*
+        Return concatenated blocks describing all pending messages for the caller
+        Returns:
+            tuple[int, bytes]: (RESP_PULL_OK, payload) or RESP_ERROR on bad payload
         """
-        # payload must be empty
         if payload:
             return c.RESP_ERROR, b""
-        msgs = self.store.pull_messages(client_id)
-        logging.info("pulled %d msgs for %s", len(msgs), client_id.hex())
-        parts = []
-        for m in msgs:
-            parts.append(m['from'])                             # 16
-            parts.append(int(m['id']).to_bytes(4, 'little'))    # 4
-            parts.append(bytes([m['type']]))                    # 1
-            parts.append(len(m['content']).to_bytes(4, 'little'))  # 4
-            parts.append(m['content'])                          # N
-        return c.RESP_PULL_OK, b''.join(parts)
+        messages = self.store.pull_messages(client_id)
+        response_parts = []
+        for msg in messages:
+            # msg: (ID, FromClient, Type, Content)
+            msg_id = int(msg[0])
+            from_id = msg[1]
+            msg_type = int(msg[2])
+            content = msg[3]
+            fixed_msg_to_send = struct.pack(c.PULLMSG_RECORD_PREFIX_FORMAT, from_id, msg_id, msg_type, len(content))
+            response_parts.append(fixed_msg_to_send)
+            response_parts.append(content)
+        return c.RESP_PULL_OK, b"".join(response_parts)

@@ -6,27 +6,34 @@ bool load_identity_from(const char* path, ClientIdentity& out) {
     if (!in) return false;
 
     std::string line1, line2, line3;
-    if (!std::getline(in, line1)) 
-        return false;
-    if (!std::getline(in, line2)) 
-        return false;
-    if (!std::getline(in, line3)) 
-        line3.clear();
+    if (!std::getline(in, line1)) return false;
+    if (!std::getline(in, line2)) return false;
+    if (!std::getline(in, line3)) return false;
 
     line1 = trim(line1); 
     line2 = trim(line2); 
-    line3 = trim(line3);
     if (line1.empty()) 
         return false;
 
+    // Decode 32 hex client ID -> 16 bytes
     unsigned char cid[protocol::CLIENT_ID_LEN];
     if (!hex_to_bytes16(line2, cid))
         return false;
 
+    if (line3.empty())
+        return false;
+
     out.username = line1;
-    for (std::size_t i = 0; i < protocol::CLIENT_ID_LEN; ++i) 
+    for (std::size_t i = 0; i < protocol::CLIENT_ID_LEN; ++i)
         out.client_id[i] = cid[i];
-    out.rsa_private_pem = line3; // may be empty until we wire crypto
+
+    // Allow multi line private key: read remaining lines, trim, and append (no newlines)
+    std::string key_b64 = trim(line3);
+    for (std::string extra; std::getline(in, extra);)
+        key_b64 += trim(extra);
+    if (key_b64.empty()) return false;
+
+    out.rsa_private_pem = key_b64;
     return true;
 }
 
